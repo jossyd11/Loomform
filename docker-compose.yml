@@ -1,0 +1,43 @@
+# Single-host deployment: web (nginx) + api + worker + postgres.
+# Put TLS in front (Caddy, Cloudflare, or your host's load balancer). See DEPLOY.md.
+# Secrets come from a .env file that is NOT in git (copy .env.example).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: loomform
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: loomform
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U loomform"], interval: 5s, retries: 10}
+
+  api: &app
+    build: {context: ., dockerfile: backend/Dockerfile}
+    environment: &env
+      LOOMFORM_ENV: prod
+      LOOMFORM_COOKIE_SECURE: "true"
+      LOOMFORM_DATABASE_URL: postgresql+psycopg://loomform:${POSTGRES_PASSWORD}@db:5432/loomform
+      LOOMFORM_STORAGE_BACKEND: ${LOOMFORM_STORAGE_BACKEND:-local}
+      LOOMFORM_S3_BUCKET: ${LOOMFORM_S3_BUCKET:-}
+      LOOMFORM_S3_ENDPOINT_URL: ${LOOMFORM_S3_ENDPOINT_URL:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      LOOMFORM_ENABLED_BACKENDS: ${LOOMFORM_ENABLED_BACKENDS:-fake}
+      LOOMFORM_GPU_STOP: ${LOOMFORM_GPU_STOP:-false}
+    volumes: [objects:/data]
+    depends_on: {db: {condition: service_healthy}}
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "loomform.jobs.worker"]
+
+  web:
+    build: {context: ., dockerfile: frontend/Dockerfile}
+    ports: ["8080:80"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  objects:

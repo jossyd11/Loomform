@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check licenses.yaml when dependencies change",
+      "trigger": "PostFileSave",
+      "description": "Runs scripts/check_licenses.py when a dependency file or licenses.yaml is saved.",
+      "matcher": "(pyproject\\.toml|package\\.json|licenses\\.yaml)$",
+      "action": {
+        "type": "command",
+        "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && python3 scripts/check_licenses.py"
+      }
+    }
+  ]
+}
