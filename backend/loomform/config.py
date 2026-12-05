@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     default_backend: str = "fake"
     enabled_concept_backends: str = "fake"
     default_concept_backend: str = "fake"
+    enabled_code_backends: str = "template"
+    default_code_backend: str = "template"
+    llm_url: str = ""  # an OpenAI-compatible chat completions URL. Off unless all three llm_ settings are set.
+    llm_key: str = ""
+    llm_model: str = ""
     enabled_depth_backends: str = "heuristic"
     default_depth_backend: str = "heuristic"
     max_awaiting_jobs: int = 5
@@ -102,6 +107,10 @@ class Settings(BaseSettings):
     @property
     def concept_backend_ids(self) -> list[str]:
         return self._split(self.enabled_concept_backends)
+
+    @property
+    def code_backend_ids(self) -> list[str]:
+        return self._split(self.enabled_code_backends)
 
     @property
     def depth_backend_ids(self) -> list[str]:

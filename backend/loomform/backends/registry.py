@@ -34,6 +34,14 @@ def build_concept_backends(settings: Settings) -> dict[str, ConceptBackend]:
                   {"fake": lambda: FakeConceptBackend(), "qwen-image": remote})
 
 
+def build_code_backends(settings: Settings) -> dict:
+    from ..codegen.backends import LlmCodeBackend, TemplateCodeBackend
+
+    return _build("code", settings.code_backend_ids, settings.default_code_backend,
+                  {"template": lambda: TemplateCodeBackend(),
+                   "llm": lambda: LlmCodeBackend(settings.llm_url, settings.llm_key, settings.llm_model)})
+
+
 def build_depth_backends(settings: Settings) -> dict[str, DepthBackend]:
     def remote():
         from .remote import RemoteDepthBackend

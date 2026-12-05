@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from .backends.base import Backend
 from .backends.base import ConceptBackend, DepthBackend
-from .backends.registry import build_backends, build_concept_backends, build_depth_backends
+from .backends.registry import build_backends, build_code_backends, build_concept_backends, build_depth_backends
 from .config import Settings
 from .db import Database
 from .licensing import Register
@@ -20,6 +20,7 @@ class AppContext:
     throttle: LoginThrottle
     concept_backends: dict[str, ConceptBackend]
     depth_backends: dict[str, DepthBackend]
+    code_backends: dict
 
 
 def build_context(settings: Settings, storage: Storage | None = None, backends: dict[str, Backend] | None = None) -> AppContext:
@@ -45,4 +46,5 @@ def build_context(settings: Settings, storage: Storage | None = None, backends: 
         throttle=LoginThrottle(settings.login_max_failures, settings.login_window_seconds),
         concept_backends=build_concept_backends(settings),
         depth_backends=build_depth_backends(settings),
+        code_backends=build_code_backends(settings),
     )
