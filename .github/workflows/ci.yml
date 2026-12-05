@@ -16,7 +16,7 @@ jobs:
         working-directory: backend
       - run: python -m pytest -q
         working-directory: backend
-      - run: python scripts/smoke.py --spawn
+      - run: python ../scripts/smoke.py --spawn
         working-directory: backend
   frontend:
     runs-on: ubuntu-latest
