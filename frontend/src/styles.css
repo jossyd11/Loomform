@@ -10,8 +10,8 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 button.active { background:var(--accent); color:#06101f; }
 button.danger { background:#4a2327; border-color:#6b2e33; }
 button.link { background:none; border:none; color:var(--accent); padding:0 .4rem; }
-input, textarea { width:100%; background:#0f1218; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:.5rem; font:inherit; }
-label { display:block; margin:.6rem 0; font-size:.9rem; color:var(--muted); } label input, label textarea { margin-top:.25rem; color:var(--text); }
+select, input, textarea { width:100%; background:#0f1218; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:.5rem; font:inherit; }
+label { display:block; margin:.6rem 0; font-size:.9rem; color:var(--muted); } label input, label textarea, label select { margin-top:.25rem; color:var(--text); }
 .auth { max-width:360px; margin:12vh auto; padding:1.5rem; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
 .studio { display:grid; grid-template-columns:minmax(300px,380px) 1fr; gap:1rem; padding:1rem; }
 @media (max-width: 800px) { .studio { grid-template-columns:1fr; } }

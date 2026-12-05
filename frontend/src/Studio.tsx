@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, formatBytes, isActive, type Job, type Me } from "./api";
+import { api, formatBytes, imageOnly, isActive, type Job, type Me } from "./api";
 const Viewer = lazy(() => import("./Viewer")); // keeps three.js out of the sign-in bundle
 
 export default function Studio({ me, refreshMe }: { me: Me; refreshMe: () => void }) {
@@ -9,6 +9,7 @@ export default function Studio({ me, refreshMe }: { me: Me; refreshMe: () => voi
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [backend, setBackend] = useState(me.default_backend);
 
   const load = useCallback(async () => {
     try { setJobs(await api.jobs()); } catch { /* shown on next poll */ }
@@ -26,7 +27,7 @@ export default function Studio({ me, refreshMe }: { me: Me; refreshMe: () => voi
     setBusy(true);
     setError(null);
     try {
-      const job = await api.createJob(file ? { file } : { prompt });
+      const job = await api.createJob({ ...(file ? { file } : { prompt }), backend });
       setPrompt(""); setFile(null);
       setSelected(job.id);
       await load(); refreshMe();
@@ -38,6 +39,7 @@ export default function Studio({ me, refreshMe }: { me: Me; refreshMe: () => voi
   const current = jobs.find((j) => j.id === selected) ?? null;
   const glb = current?.assets.find((a) => a.kind === "glb") ?? null;
   const passport = current?.assets.find((a) => a.kind === "passport") ?? null;
+  const cutout = current?.assets.find((a) => a.kind === "cutout") ?? null;
   const { usage, limits } = me;
 
   return (
@@ -45,11 +47,20 @@ export default function Studio({ me, refreshMe }: { me: Me; refreshMe: () => voi
       <section className="panel">
         <h2>New asset</h2>
         <form onSubmit={submit}>
+          {me.backends.length > 1 && (
+            <label>Model
+              <select value={backend} onChange={(e) => { setBackend(e.target.value); setPrompt(""); }}>
+                {me.backends.map((b) => <option key={b} value={b}>{b === "fake" ? "fake (test, no GPU)" : b}</option>)}
+              </select>
+            </label>
+          )}
+          {!imageOnly(backend) && (<>
           <label>Describe it
             <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={me.upload.max_prompt_chars}
               disabled={!!file} placeholder="a weathered wooden crate with iron corners" rows={3} />
           </label>
           <p className="muted center">or</p>
+          </>)}
           <label>Upload an image (PNG, JPEG or WebP, up to {formatBytes(me.upload.max_bytes)})
             <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!prompt}
               onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
@@ -82,12 +93,13 @@ export default function Studio({ me, refreshMe }: { me: Me; refreshMe: () => voi
         {current && (
           <div className="actions">
             {glb && <a className="btn" href={api.assetUrl(glb.id)} download>Download GLB ({formatBytes(glb.size)})</a>}
+            {cutout && <a className="btn" href={api.assetUrl(cutout.id)} target="_blank" rel="noreferrer">Cut-out</a>}
             {passport && <a className="btn" href={api.assetUrl(passport.id)} download>Licence passport</a>}
             {isActive(current) && <button onClick={async () => { await api.cancel(current.id); load(); }}>Cancel</button>}
             {!isActive(current) && <button className="danger" onClick={async () => { await api.remove(current.id); setSelected(null); load(); refreshMe(); }}>Delete</button>}
           </div>
         )}
-        <p className="muted small">Phase 0 uses a fake backend: every result is a textured cube. Real models arrive in Phase 1.</p>
+        <p className="muted small">"fake" returns a placeholder shape. Real results come from the GPU backend and look only as good as the picture: the hidden sides are guesses.</p>
       </section>
     </div>
   );

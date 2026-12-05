@@ -44,3 +44,26 @@ Read on 2026-12-05 from the Hugging Face model card and LICENSE file:
 - AssetFurnace bundles a DINOv3 encoder with its own licence; I have not read it.
 
 Per your rule, **Pixal3D is not in `licenses.yaml`** and Phase 1 will not start until you decide. See the PR description for the questions.
+
+## Phase 1
+
+**D17. TRELLIS.2 is the first mesh backend (your answer was (b)).** I read its licences on 2026-12-05. Findings:
+- Code, the 4B weights and the older sparse-structure decoder are MIT and not gated.
+- **The stock GLB exporter uses nvdiffrast and nvdiffrec, which NVIDIA licenses for research or evaluation only.** `licenses.yaml` lists both as `commercial_use: false`, so the licence gate blocks them by name.
+- **The stock `pipeline.json` loads BRIA RMBG-2.0 for cut-out.** I did not read its licence this session and your brief says to avoid it. The downloader rewrites the config to use BiRefNet (MIT).
+- DINOv3 (the image encoder) is a Meta custom licence. Commercial use is allowed. Conditions: trade-control compliance, no military or weapons use, you indemnify Meta, the licence ends if you sue Meta over it. Each Hugging Face account must be approved. No region block in the text. I record it as verified; **you should read it yourself before launch.**
+- 24 GB or more GPU memory is required by upstream.
+
+**D18. Own exporter instead of the stock one.** nvdiffrast was only used to find the 3D position under each texel. I wrote that as a NumPy rasteriser (`gpu_worker/uvbake.py`) and adapted the rest of `to_glb` (MIT, notice kept). Cost: the bake runs on the CPU. Timed on a synthetic regular grid of triangles: about 2.3 s for 200,000 faces on a 2048 atlas and 4.1 s on a 4096 atlas. Real unwraps have a different triangle mix, so expect some variation. Benefit: no non-commercial code on the worker.
+
+**D19. The GPU worker is a separate service with a small HTTP protocol.** Any provider that can run a container and expose HTTPS can host it (a rented pod, a Modal web endpoint). Provider-specific serverless APIs (RunPod's queue API, for example) would need a small adapter later. Submit is idempotent on the Loomform job id, the remote id is remembered, and a stop or cancel cancels the remote job.
+
+**D20. Never trust the worker.** The API checks the GLB structure and size, requires the worker's reported components to be a subset of the backend's declared list, and writes the components that actually ran into the passport. A fake worker is labelled `simulated` in the passport.
+
+**D21. Migrations.** Alembic, baseline `0001` equals the Phase 0 schema. Dev and tests run the same migrations. Production refuses to start on an out-of-date database and the compose file runs `migrate` first. Phase 0 never had a deployed database, so there is nothing to convert.
+
+**D22. Image only for the real backend.** Text input arrives in Phase 2. The UI hides the text box for non-fake backends.
+
+**D23. Outputs have vertex-level PBR from a baked atlas, not yet finished.** Face counts are set by `LOOMFORM_MESH_TARGET_FACES` (default 200,000). The "under 40k faces and 5 MB" goal is Phase 3, which adds Blender retopology and LODs.
+
+**D24. Not decided, needs you:** which GPU provider. DEPLOY.md lists options. The worker image is generic.

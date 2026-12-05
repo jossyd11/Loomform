@@ -8,7 +8,7 @@ export interface Me {
   upload: { max_bytes: number; max_prompt_chars: number };
   backends: string[]; default_backend: string;
 }
-export interface AssetInfo { id: string; kind: "glb" | "passport" | string; content_type: string; size: number }
+export interface AssetInfo { id: string; kind: "glb" | "passport" | "cutout" | string; content_type: string; size: number }
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export interface Job {
   id: string; status: JobStatus; stage: string; progress: number; input_type: "image" | "text";
@@ -51,11 +51,12 @@ export const api = {
   logout: () => request<{ ok: true }>("POST", "/api/auth/logout"),
   jobs: () => request<Job[]>("GET", "/api/jobs"),
   job: (id: string) => request<Job>("GET", `/api/jobs/${id}`),
-  createJob: (input: { file?: File; prompt?: string; seed?: number }) => {
+  createJob: (input: { file?: File; prompt?: string; seed?: number; backend?: string }) => {
     const f = new FormData();
     if (input.file) f.set("file", input.file);
     if (input.prompt) f.set("prompt", input.prompt);
     if (input.seed !== undefined) f.set("seed", String(input.seed));
+    if (input.backend) f.set("backend", input.backend);
     return request<Job>("POST", "/api/jobs", f);
   },
   cancel: (id: string) => request<Job>("POST", `/api/jobs/${id}/cancel`),
@@ -77,5 +78,7 @@ export const api = {
   },
 };
 
+/** Backends that take an image only. Text input arrives in Phase 2. */
+export const imageOnly = (backend: string) => backend !== "fake";
 export const isActive = (j: Job) => j.status === "queued" || j.status === "running";
 export const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);

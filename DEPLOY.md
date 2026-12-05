@@ -18,7 +18,7 @@ Nothing in this repo deploys itself, and nothing here creates a paid resource. E
 ## 2. Run it on one server with Docker (about $5 to $25 a month)
 1. Rent a small Linux server (see the table). Install Docker.
 2. Copy this repo to it. Copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` to a long random string.
-3. `docker compose up -d --build`.
+3. `docker compose up -d --build`. A one-off `migrate` container creates or updates the database tables first; the API and worker wait for it.
 4. Create your admin: `docker compose exec -e LOOMFORM_ADMIN_PASSWORD='long-password' api python -m loomform.cli create-admin you@example.com`.
 5. Put HTTPS in front of the web container (it listens on 8080). Use Caddy, Cloudflare, or the host's load balancer. The API refuses to start in production without secure cookies, so sign-in cannot work over plain HTTP.
 6. Run `python scripts/smoke.py --url https://your-domain --email you@example.com` with `LOOMFORM_SMOKE_PASSWORD` set, to check it works.
@@ -54,11 +54,14 @@ TRELLIS.2 asks for 24 GB or more of GPU memory, and Pixal3D builds on it (it als
 ### What a month could cost (arithmetic, not a quote)
 The default per-user cap is 600 GPU seconds a day. At the RunPod 24 GB serverless rate that is at most 600 × $0.00019 = $0.114 a day, about $3.40 a month for a user who hits the cap every day. Ten such users cost about $34. Add a VPS ($5 to $20) and storage (under $1), and the ceiling for 10 users is roughly **$40 to $55 a month**, under the $100 assumed in `DECISIONS.md`. Real use will be lower. GPU time per job is unknown until Phase 1 measures it.
 
+### Adding the GPU worker (Phase 1)
+Follow `gpu_worker/README.md`. In short: rent a 24 GB GPU machine, run the worker image there, download the weights (it shows size and licences and waits for your approval, about 16.6 GB), then set `LOOMFORM_GPU_WORKER_URL`, `LOOMFORM_GPU_WORKER_TOKEN` and `LOOMFORM_ENABLED_BACKENDS=fake,trellis2` in `.env` and run `docker compose up -d`. Then run `scripts/acceptance_phase1.py` with five real pictures. The worker image has never been built, and the real runner has never run.
+
 ## 4. Things you must do (accounts, keys, approvals)
 | When | Step |
 | --- | --- |
 | Before going live | Choose a host, a domain name and an HTTPS method. Approve the monthly cost. |
 | Before going live | Choose a project licence and add a `LICENSE` file. |
 | For object storage | Create a Cloudflare R2 (or S3) bucket and an API token limited to that bucket. Put the keys in `.env`, never in git. |
-| For GPUs (Phase 1) | Create a GPU provider account, add a small prepaid balance, set the provider's spend limit, and approve each model download (size and licence are shown first). |
+| For GPUs (Phase 1) | Request access to the DINOv3 model on Hugging Face and create a read token. Create a GPU provider account, add a small prepaid balance, set the provider's spend limit, and approve each model download (size and licence are shown first). |
 | Regularly | Back up Postgres. Change the database password if it leaks. |

@@ -28,9 +28,13 @@ class Database:
                 cur.close()
         self.factory = sessionmaker(self.engine, expire_on_commit=False, future=True)
 
-    def create_all(self) -> None:
-        from .models import Base
-        Base.metadata.create_all(self.engine)
+    def migrate(self) -> None:
+        from . import migrate
+        migrate.upgrade(engine=self.engine)
+
+    def is_up_to_date(self) -> bool:
+        from . import migrate
+        return migrate.is_up_to_date(self.engine)
 
     @contextmanager
     def session(self) -> Iterator[Session]:

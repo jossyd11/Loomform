@@ -1,0 +1,12 @@
+# Phase 1: Tasks
+- [x] 1.1 Read licences for TRELLIS.2 and everything it loads; record in `licenses.yaml`, `DECISIONS.md`
+- [x] 1.2 Alembic: baseline migration, CLI `migrate` and `db-status`, drift test, compose `migrate` service
+- [x] 1.3 Worker protocol and `RemoteMeshBackend` (idempotent, resumable, cancel, timeout, untrusted-result checks)
+- [x] 1.4 Passport records the components that ran, runtime facts and simulated flag
+- [x] 1.5 `gpu_worker`: app, job manager, fake runner, auth
+- [x] 1.6 Own texture baking (`uvbake`), exporter, PBR GLB writer and validator, with tests
+- [x] 1.7 TRELLIS.2 runner and weights downloader (written; **not run**)
+- [x] 1.8 Web app: backend choice, cut-out download
+- [x] 1.9 Acceptance script, CI, Dockerfile.cuda (**not built**)
+- [ ] 1.10 Owner: rent a GPU, approve weights, run `scripts/acceptance_phase1.py` with 5 real images and Blender
+- [ ] 1.11 Fix whatever the first real GPU run reveals
