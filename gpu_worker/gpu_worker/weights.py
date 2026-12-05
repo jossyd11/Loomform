@@ -46,13 +46,24 @@ ITEMS = [
          "dinov3-vitl16", "dinov3-vitl16",
          "DINOv3 License (Meta). Gated: your Hugging Face account must have been approved. Read https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md"),
 ]
+QWEN = [
+    Item("qwen-image", "Qwen/Qwen-Image", "75e0b4be04f60ec59a75f475837eced720f823b6",
+         ("model_index.json", "scheduler/*", "text_encoder/*", "tokenizer/*", "transformer/*", "vae/*"),
+         "qwen-image", "qwen-image-weights", "Apache-2.0 (LICENSE file and model card, not gated)"),
+]
+DEPTH = [
+    Item("depth", "depth-anything/Depth-Anything-V2-Small-hf", "5426e4f0f36572d16453bbda7a8389317b1bef99",
+         ("*.json", "*.safetensors", "*.txt"), "depth-anything-v2-small", "depth-anything-v2-small",
+         "Apache-2.0 (model card). Only the Small model: the larger ones are CC-BY-NC."),
+]
+GROUPS = {"trellis2": ITEMS, "qwen-image": QWEN, "depth": DEPTH}
 
 
-def plan(items=ITEMS, token: str | None = None) -> list[dict]:
+def plan(items=None, token: str | None = None) -> list[dict]:
     from huggingface_hub import HfApi
     api = HfApi(token=token)
     rows = []
-    for it in items:
+    for it in items or ITEMS:
         info = api.model_info(it.repo, revision=it.revision, files_metadata=True)
         files = [s for s in info.siblings if _matches(s.rfilename, it.patterns)]
         rows.append({"item": it, "sha": info.sha, "files": files, "bytes": sum(s.size or 0 for s in files)})
@@ -90,10 +101,11 @@ def patch_pipeline_json(root: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=os.environ.get("GPU_WORKER_WEIGHTS", "/weights"))
+    ap.add_argument("--group", choices=sorted(GROUPS), default="trellis2")
     ap.add_argument("--i-approve", action="store_true", help="I have read the sizes and licences and approve the download")
     a = ap.parse_args()
     token = os.environ.get("HF_TOKEN")
-    rows = plan(token=token)
+    rows = plan(GROUPS[a.group], token=token)
     total = sum(r["bytes"] for r in rows)
     print(f"Weights folder: {a.dir}\n")
     for r in rows:
@@ -103,11 +115,12 @@ def main() -> None:
     if not a.i_approve:
         print("\nNothing was downloaded. Re-run with --i-approve to download.")
         sys.exit(2)
-    if not token:
+    if a.group == "trellis2" and not token:
         sys.exit("HF_TOKEN is required (DINOv3 is gated).")
     from huggingface_hub import snapshot_download
     root = Path(a.dir)
-    manifest = {"items": {}}
+    mpath = root / "manifest.json"
+    manifest = json.loads(mpath.read_text()) if mpath.exists() else {"items": {}}
     for r in rows:
         it = r["item"]
         local = root / it.target
@@ -121,8 +134,9 @@ def main() -> None:
                 sys.exit(f"Checksum mismatch for {it.repo}/{s.rfilename}; delete {local} and retry.")
             files[s.rfilename] = digest
         manifest["items"][it.key] = {"repo": it.repo, "revision": r["sha"], "licence_id": it.licence_id, "files": files}
-    patch_pipeline_json(root)
-    (root / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    if a.group == "trellis2":
+        patch_pipeline_json(root)
+    mpath.write_text(json.dumps(manifest, indent=2))
     print("Done. manifest.json written.")
 
 

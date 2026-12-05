@@ -60,12 +60,13 @@ class Register:
 def build_passport(*, job_id: str, input_type: str, input_sha256: str | None, prompt: str | None,
                    backend_id: str, backend_version: str, seed: int, settings: dict,
                    components: list[dict], outputs: dict[str, str],
-                   runtime: dict | None = None) -> dict:
+                   runtime: dict | None = None, kind: str = "mesh") -> dict:
     """Licence passport: what made this asset, under which licences, with which settings.
     The user id is deliberately left out so the file can be shared with the asset."""
     return {
         "schema": "loomform.passport/1",
         "job_id": job_id,
+        "kind": kind,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "loomform_version": __version__,
         "backend": {"id": backend_id, "version": backend_version},

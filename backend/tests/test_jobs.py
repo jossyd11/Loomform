@@ -309,6 +309,7 @@ def test_finished_stages_are_not_repeated(ctx, user):
 
 class UnlistedBackend(Backend):
     id, version, components = "unlisted", "1", ["some-model-nobody-reviewed"]
+    accepts_text = True
     def check(self): return BackendStatus(True)
     def estimate(self, req): return Estimate(1)
     def run(self, req, ctx): raise AssertionError("must never run")

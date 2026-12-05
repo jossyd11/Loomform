@@ -62,6 +62,7 @@ class Backend(ABC):
     id: str
     version: str
     components: list[str]
+    accepts_text: bool = False  # True: can work from a prompt alone (otherwise text goes through concept images)
 
     @abstractmethod
     def check(self) -> BackendStatus:
@@ -78,3 +79,68 @@ class Backend(ABC):
     @abstractmethod
     def provenance(self) -> Provenance:
         """Which components (models, libraries) are involved. Checked against licenses.yaml."""
+
+
+# ---------------------------------------------------------------------------
+# Other kinds of backend. They share Provenance/Estimate/BackendStatus/RunContext.
+# ---------------------------------------------------------------------------
+@dataclass
+class ConceptRequest:
+    job_id: str
+    prompt: str
+    seed: int
+    n: int = 4
+    size: int = 1024
+    round: int = 0  # incremented when the user asks for new concepts
+
+
+@dataclass
+class ConceptResult:
+    images: list[bytes]  # PNG
+    gpu_seconds_used: float
+    notes: dict = field(default_factory=dict)
+
+
+class ConceptBackend(ABC):
+    """Text -> a handful of concept pictures. The user picks one before any 3D work is paid for."""
+    id: str
+    version: str
+    components: list[str]
+
+    @abstractmethod
+    def check(self) -> BackendStatus: ...
+
+    @abstractmethod
+    def estimate(self, req: ConceptRequest) -> Estimate: ...
+
+    @abstractmethod
+    def provenance(self) -> Provenance: ...
+
+    @abstractmethod
+    def run(self, req: ConceptRequest, ctx: RunContext) -> ConceptResult: ...
+
+
+@dataclass
+class DepthResult:
+    depth: "object"  # numpy (H, W) float32 in [0, 1], 1 = nearest
+    gpu_seconds_used: float
+    notes: dict = field(default_factory=dict)
+
+
+class DepthBackend(ABC):
+    """Image -> relative depth map, used by the parallax route when no 3D mesh is available."""
+    id: str
+    version: str
+    components: list[str]
+
+    @abstractmethod
+    def check(self) -> BackendStatus: ...
+
+    @abstractmethod
+    def estimate(self) -> Estimate: ...
+
+    @abstractmethod
+    def provenance(self) -> Provenance: ...
+
+    @abstractmethod
+    def run(self, job_id: str, image_png: bytes, ctx: RunContext) -> DepthResult: ...

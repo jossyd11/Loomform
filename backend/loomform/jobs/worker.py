@@ -24,6 +24,7 @@ def run_once(ctx: AppContext, worker_id: str | None = None) -> str | None:
     worker_id = worker_id or new_worker_id()
     with ctx.db.session() as s:
         queue.requeue_stale(s, ctx.settings)
+        queue.expire_awaiting(s, ctx.settings, ctx.storage)
         if gpu_stopped(s, ctx.settings):
             return None
         job = queue.claim_next(s, worker_id)

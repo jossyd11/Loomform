@@ -40,6 +40,8 @@ components:
   - {id: py-alembic, packages: [alembic], kind: library, name: Alembic (database migrations), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/sqlalchemy/alembic/blob/main/LICENSE", notes: "Pulls in Mako (MIT) and MarkupSafe (BSD-3-Clause)."}
   - {id: py-numpy, packages: [numpy], kind: library, name: NumPy (GPU worker), code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/numpy/numpy/blob/main/LICENSE.txt"}
   - {id: py-huggingface-hub, packages: [huggingface_hub], kind: library, name: "huggingface_hub (GPU worker, weight download only)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/huggingface_hub/blob/main/LICENSE"}
+  - {id: py-diffusers, packages: [], kind: library, name: "diffusers (GPU worker, Qwen-Image runner)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/diffusers/blob/main/LICENSE"}
+  - {id: py-transformers, packages: [], kind: library, name: "transformers (GPU worker, depth runner)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/transformers/blob/main/LICENSE"}
   # ---- Python libraries (optional extras) ----
   - {id: py-boto3, packages: [boto3], kind: library, name: boto3 (optional, S3 storage), code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/boto/boto3/blob/develop/LICENSE"}
   - {id: py-psycopg, packages: [psycopg], kind: library, name: "psycopg 3 (optional, Postgres driver)", code_license: LGPL-3.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/psycopg/psycopg/blob/master/LICENSE.txt", notes: "Used unmodified as a separately installed library. LGPL; do not vendor or modify it."}
@@ -59,6 +61,29 @@ components:
 
 models:
   # Everything below was read on 2026-12-05 (Phase 1). "pinned" is the exact revision to download.
+  - id: qwen-image-weights
+    kind: model-weights
+    name: Qwen-Image (Alibaba Qwen), text-to-image for concept pictures
+    code_license: Apache-2.0
+    weights_license: Apache-2.0 (LICENSE file in the repo and the model card; not gated)
+    region_limits: none stated
+    commercial_use: true
+    status: verified
+    source: "https://huggingface.co/Qwen/Qwen-Image"
+    pinned: "Qwen/Qwen-Image @ 75e0b4be04f60ec59a75f475837eced720f823b6"
+    download_bytes: 57699249390
+    notes: "20B parameters. The transformer alone is about 41 GB in bf16, so expect to need a 48 GB GPU or CPU offload. Not measured. Outputs are not moderated by the model; Loomform relies on invite-only access."
+  - id: depth-anything-v2-small
+    kind: model-weights
+    name: Depth Anything V2 Small (HKU / TikTok), relative depth
+    code_license: Apache-2.0
+    weights_license: Apache-2.0 (model card). Only the Small model is Apache; Base, Large and Giant are CC-BY-NC and must not be used.
+    region_limits: none stated
+    commercial_use: true
+    status: verified
+    source: "https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf"
+    pinned: "depth-anything/Depth-Anything-V2-Small-hf @ 5426e4f0f36572d16453bbda7a8389317b1bef99"
+    download_bytes: 99173660
   - id: trellis2-code
     packages: [trellis2]
     kind: model-code

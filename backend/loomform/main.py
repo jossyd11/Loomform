@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .api import admin, auth, jobs
+from .api import admin, auth, jobs, tokens
 from .config import Settings, get_settings
 from .context import AppContext, build_context
 
@@ -43,7 +43,9 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
     @app.middleware("http")
     async def guard(request: Request, call_next):
         # CSRF: a browser form on another site cannot set this header.
-        if request.method in UNSAFE and request.url.path.startswith("/api") and request.headers.get("x-requested-with") != "loomform":
+        bearer = request.headers.get("authorization", "").lower().startswith("bearer ")
+        if (request.method in UNSAFE and request.url.path.startswith("/api") and not bearer
+                and request.headers.get("x-requested-with") != "loomform"):
             return JSONResponse({"detail": "Missing X-Requested-With header."}, status_code=403)
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -57,6 +59,7 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
 
     app.include_router(auth.router)
     app.include_router(jobs.router)
+    app.include_router(tokens.router)
     app.include_router(admin.router)
     return app
 

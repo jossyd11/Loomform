@@ -24,7 +24,7 @@ TOKEN = "t" * 32
 @pytest.fixture
 def worker(tmp_path):
     runner = FakeRunner()
-    app = create_worker(runner=runner, token=TOKEN, data_dir=tmp_path / "gpu")
+    app = create_worker(runners=runner, token=TOKEN, data_dir=tmp_path / "gpu")
     yield app
     app.state.manager.stop()
 
@@ -100,12 +100,6 @@ def test_estimate_reserved_before_run(ctx, user, be, admin):
     assert r.status_code == 429 and "GPU time" in r.json()["detail"]
 
 
-def test_text_input_is_refused_by_the_image_backend(ctx, user, be):
-    j = user.post("/api/jobs", data={"prompt": "a crate", "backend": "trellis2"}).json()
-    j = finish(ctx, user, j["id"])
-    assert j["status"] == "failed"
-
-
 # ---------- failures and cancel ----------
 
 def test_worker_failure_is_reported_without_details(ctx, user, be):
@@ -115,7 +109,7 @@ def test_worker_failure_is_reported_without_details(ctx, user, be):
 
 def test_cancel_running_job_cancels_the_remote_job(ctx, user, be, worker):
     be.sleep = lambda s: __import__("time").sleep(0.02)
-    worker.state.manager.runner.slow_seconds = 5.0
+    worker.state.manager.runners["mesh"].slow_seconds = 5.0
     j = submit(user, seed=SLOW_SEED).json()
     orig = be._wait
 
@@ -150,7 +144,7 @@ def test_gpu_stop_mid_run_cancels_remote_then_resume_starts_a_fresh_run(ctx, use
     be._wait = original
     assert user.get(f"/api/jobs/{j['id']}").json()["status"] == "queued"
     with ctx.db.session() as s:
-        assert s.get(Job, j["id"]).state.get("note:remote_id") is None
+        assert s.get(Job, j["id"]).state.get("note:remote_id:mesh") is None
     admin.post("/api/admin/gpu-stop", json={"stopped": False})
     assert finish(ctx, user, j["id"])["status"] == "succeeded"
     assert worker.state.manager.jobs == {}  # nothing left behind on the worker
@@ -174,7 +168,7 @@ def test_resume_reconnects_to_the_same_remote_job(ctx, user, be, worker):
     rid = original(JobRequest(j["id"], "image", None, inp, 2, {}))
     with ctx.db.session() as s:
         job = s.get(Job, j["id"])
-        job.state = {**job.state, "note:remote_id": rid}
+        job.state = {**job.state, "note:remote_id:mesh": rid}
     assert finish(ctx, user, j["id"])["status"] == "succeeded"
     assert calls["submit"] == 0 and len(worker.state.manager.jobs) <= 1
 

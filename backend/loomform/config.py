@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     # job queue
     enabled_backends: str = "fake"  # comma separated backend ids
     default_backend: str = "fake"
+    enabled_concept_backends: str = "fake"
+    default_concept_backend: str = "fake"
+    enabled_depth_backends: str = "heuristic"
+    default_depth_backend: str = "heuristic"
+    max_awaiting_jobs: int = 5
+    awaiting_ttl_hours: int = 72
+    max_concept_rounds: int = 3
     embedded_worker: bool = False  # run a worker thread inside the API (dev only)
     worker_poll_seconds: float = 1.0
     stale_lock_seconds: int = 300
@@ -53,6 +60,13 @@ class Settings(BaseSettings):
     # remote GPU worker (Phase 1). The token is a secret: set it only through the environment.
     gpu_worker_url: str = ""
     gpu_worker_token: str = ""
+    concept_worker_url: str = ""  # empty = use gpu_worker_url
+    concept_worker_token: str = ""
+    depth_worker_url: str = ""
+    depth_worker_token: str = ""
+    concept_estimate_seconds: float = 90.0
+    concept_image_size: int = 1024
+    depth_estimate_seconds: float = 15.0
     gpu_job_timeout_seconds: int = 900
     gpu_poll_seconds: float = 2.0
     gpu_max_poll_errors: int = 5
@@ -71,9 +85,21 @@ class Settings(BaseSettings):
 
     __str__ = __repr__
 
+    @staticmethod
+    def _split(value: str) -> list[str]:
+        return [b.strip() for b in value.split(",") if b.strip()]
+
     @property
     def backend_ids(self) -> list[str]:
-        return [b.strip() for b in self.enabled_backends.split(",") if b.strip()]
+        return self._split(self.enabled_backends)
+
+    @property
+    def concept_backend_ids(self) -> list[str]:
+        return self._split(self.enabled_concept_backends)
+
+    @property
+    def depth_backend_ids(self) -> list[str]:
+        return self._split(self.enabled_depth_backends)
 
 
 @lru_cache

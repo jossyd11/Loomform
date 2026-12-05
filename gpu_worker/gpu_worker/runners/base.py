@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Protocol
 
 from loomform.gpu_protocol import WorkerMeta, WorkRequest
@@ -10,16 +10,16 @@ class Cancelled(Exception):
 
 @dataclass
 class RunnerOutput:
-    glb: bytes
-    cutout_png: bytes
+    files: dict[str, bytes]  # file name (see loomform.gpu_protocol.TASK_FILES) -> bytes
     meta: WorkerMeta
 
 
 class Runner(Protocol):
     name: str
+    tasks: tuple[str, ...]
 
     def health(self) -> dict: ...
 
-    def run(self, image_png: bytes, req: WorkRequest, progress: Callable[[str, float], None],
+    def run(self, req: WorkRequest, image_png: bytes | None, progress: Callable[[str, float], None],
             check_cancel: Callable[[], None]) -> RunnerOutput:
-        """Do the work. Call check_cancel() between steps; it raises Cancelled."""
+        """Do the work for req.task. Call check_cancel() between steps; it raises Cancelled."""

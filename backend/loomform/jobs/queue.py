@@ -43,3 +43,19 @@ def requeue_stale(session: Session, settings: Settings) -> int:
         n += 1
     session.commit()
     return n
+
+
+def expire_awaiting(session: Session, settings: Settings, storage) -> int:
+    """Concept pictures nobody approved for a few days are cancelled and their files removed."""
+    from ..models import Asset
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.awaiting_ttl_hours)
+    n = 0
+    for job in session.scalars(select(Job).where(Job.status == "awaiting_approval", Job.created_at < cutoff)).all():
+        for a in session.scalars(select(Asset).where(Asset.job_id == job.id, Asset.kind == "concept")).all():
+            storage.delete(a.storage_key)
+            session.delete(a)
+        job.status, job.stage, job.error = "cancelled", "cancelled", "Nobody approved a concept in time, so the job was cancelled."
+        job.finished_at = datetime.now(timezone.utc)
+        n += 1
+    session.commit()
+    return n

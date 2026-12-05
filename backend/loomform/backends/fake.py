@@ -16,6 +16,7 @@ FAIL_MARKER = "[fail]"  # a prompt containing this makes the fake backend fail (
 class FakeBackend(Backend):
     id = "fake"
     version = "1"
+    accepts_text = True
     components = ["loomform-fake-backend", "py-pillow"]
 
     def __init__(self, step_delay: float = 0.0):

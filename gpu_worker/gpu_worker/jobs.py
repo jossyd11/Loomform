@@ -32,8 +32,8 @@ class Job:
 
 
 class JobManager:
-    def __init__(self, runner: Runner, root: Path, max_queue: int = 8):
-        self.runner, self.root = runner, root
+    def __init__(self, runners: dict[str, Runner], root: Path, max_queue: int = 8):
+        self.runners, self.root = runners, root
         root.mkdir(parents=True, exist_ok=True)
         self.jobs: dict[str, Job] = {}
         self.by_ref: dict[str, str] = {}
@@ -42,7 +42,7 @@ class JobManager:
         self.thread = threading.Thread(target=self._loop, daemon=True)
         self.thread.start()
 
-    def submit(self, req: WorkRequest, image_png: bytes) -> tuple[Job, bool]:
+    def submit(self, req: WorkRequest, image_png: bytes | None) -> tuple[Job, bool]:
         """Returns (job, created). The same client_ref returns the existing job."""
         with self.lock:
             self._sweep()
@@ -59,7 +59,8 @@ class JobManager:
             jid = uuid.uuid4().hex
             d = self.root / jid
             d.mkdir(parents=True)
-            (d / "input.png").write_bytes(image_png)
+            if image_png:
+                (d / "input.png").write_bytes(image_png)
             job = Job(jid, req, d)
             self.jobs[jid], self.by_ref[req.client_ref] = job, jid
             self.q.put_nowait(jid)
@@ -114,9 +115,11 @@ class JobManager:
                     raise Cancelled()
 
             try:
-                out = self.runner.run((job.dir / "input.png").read_bytes(), job.req, progress, check_cancel)
-                (job.dir / "glb").write_bytes(out.glb)
-                (job.dir / "cutout").write_bytes(out.cutout_png)
+                runner = self.runners[job.req.task]
+                inp = job.dir / "input.png"
+                out = runner.run(job.req, inp.read_bytes() if inp.exists() else None, progress, check_cancel)
+                for name, data in out.files.items():
+                    (job.dir / name).write_bytes(data)
                 (job.dir / "meta").write_text(out.meta.model_dump_json())
                 job.gpu_seconds = out.meta.gpu_seconds
                 job.status, job.stage, job.progress = "succeeded", "done", 1.0

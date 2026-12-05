@@ -22,6 +22,7 @@ COMPONENTS = ["trellis2-code", "trellis2-4b-weights", "trellis-image-large-ss-de
 
 class Trellis2Runner:
     name = "trellis2"
+    tasks = ("mesh",)
 
     def __init__(self, weights_dir: Path):
         self.dir = Path(weights_dir)
@@ -49,7 +50,7 @@ class Trellis2Runner:
             gpu = None
         return {"runner": self.name, "gpu": gpu, "loaded": self.pipeline is not None}
 
-    def run(self, image_png: bytes, req: WorkRequest, progress, check_cancel) -> RunnerOutput:
+    def run(self, req: WorkRequest, image_png: bytes, progress, check_cancel) -> RunnerOutput:
         import torch
 
         t0 = time.monotonic()
@@ -82,5 +83,5 @@ class Trellis2Runner:
             gpu_seconds=round(time.monotonic() - t0, 2),
             settings={"pipeline_type": req.pipeline_type, "texture_size": req.texture_size,
                       "target_faces": req.target_faces, "seed": req.seed, "exporter": "loomform-uvbake"},
-            stats=stats, simulated=False)
-        return RunnerOutput(glb=glb, cutout_png=png_bytes(cut), meta=meta)
+            stats=stats, simulated=False, tasks=list(self.tasks))
+        return RunnerOutput({"glb": glb, "cutout": png_bytes(cut)}, meta)
