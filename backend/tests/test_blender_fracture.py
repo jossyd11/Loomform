@@ -1,4 +1,3 @@
-import io
 import json
 
 import numpy as np
@@ -7,7 +6,7 @@ import pytest
 from blender_env import blender_cmd
 from loomform import blender
 from loomform.glb import validate_glb
-from test_blender_geometry import png, sphere_glb
+from test_blender_geometry import png
 
 pytestmark = pytest.mark.skipif(blender_cmd() is None, reason="no Blender available (set LOOMFORM_TEST_BLENDER_CMD)")
 
@@ -84,7 +83,7 @@ def test_the_same_seed_gives_the_same_pieces_and_a_different_seed_does_not(setti
     a = run(settings, tmp_path, box_glb(), seed=3)
     b = run(settings, tmp_path, box_glb(), seed=3)
     c = run(settings, tmp_path, box_glb(), seed=4)
-    vol = lambda r: sorted(round(p["volume"], 6) for p in r["parts"])  # noqa: E731
+    vol = lambda r: sorted(round(p["volume"], 6) for p in r["parts"])
     assert vol(a) == vol(b) and vol(a) != vol(c)
 
 
@@ -95,3 +94,12 @@ def test_an_open_surface_is_refused(settings, tmp_path):
                         np.array([0, 1, 2, 0, 2, 3], "<u4").tobytes(), png((9, 9, 9)))
     with pytest.raises(blender.BlenderFailed, match="closed solid"):
         run(settings, tmp_path, glb)
+
+
+def test_a_model_in_other_units_fractures_the_same_way(settings, tmp_path):
+    """The tolerances are relative: a box 1000 times bigger gives the same pieces and joints."""
+    small = run(settings, tmp_path / "a", box_glb(1, 2, 1), pieces=4, seed=2) if (tmp_path / "a").mkdir() is None else None
+    (tmp_path / "b").mkdir()
+    big = run(settings, tmp_path / "b", box_glb(1000, 2000, 1000), pieces=4, seed=2)
+    assert len(small["parts"]) == len(big["parts"]) and len(small["joints"]) == len(big["joints"])
+    assert sum(p["volume"] for p in big["parts"]) == pytest.approx(1000 ** 3 * 2, rel=0.03)

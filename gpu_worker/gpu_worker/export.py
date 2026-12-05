@@ -10,7 +10,7 @@ extract_glb_cuda follows the steps of `o_voxel.postprocess.to_glb` from the TREL
 keeping its call sequence for hole filling, remeshing, simplifying, UV unwrapping and trilinear
 attribute sampling, and replacing its nvdiffrast rasterisation with `uvbake.rasterize_uv`.
 The MIT notice is reproduced in THIRD_PARTY.md."""
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 from PIL import Image

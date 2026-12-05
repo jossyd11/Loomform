@@ -54,8 +54,29 @@ TRELLIS.2 asks for 24 GB or more of GPU memory, and Pixal3D builds on it (it als
 ### What a month could cost (arithmetic, not a quote)
 The default per-user cap is 600 GPU seconds a day. At the RunPod 24 GB serverless rate that is at most 600 × $0.00019 = $0.114 a day, about $3.40 a month for a user who hits the cap every day. Ten such users cost about $34. Add a VPS ($5 to $20) and storage (under $1), and the ceiling for 10 users is roughly **$40 to $55 a month**, under the $100 assumed in `DECISIONS.md`. Real use will be lower. GPU time per job is unknown until Phase 1 measures it.
 
+### Turning on finishing, breakable props and video (CPU only)
+These steps run on the API server's CPU, not on a GPU.
+1. Build the backend image with the tools: set `WITH_TOOLS=1` in `.env`, then `docker compose build`. That adds FFmpeg and Blender (as the `bpy` Python module, 4.2 LTS, about 300 MB). Both are GPL programs; see `licenses.yaml` before you give that image to anyone.
+2. Set `LOOMFORM_BLENDER_CMD=python` in `.env`, then `docker compose up -d`.
+3. A finishing or props job takes seconds to a minute and uses one CPU core. Give the server at least 2 cores and 4 GB of memory, and expect video to need about 1 core for a minute per clip.
+4. The Dockerfile has not been built here. Expect to fix small things.
+
 ### Adding the GPU worker (Phase 1)
 Follow `gpu_worker/README.md`. In short: rent a 24 GB GPU machine, run the worker image there, download the weights (it shows size and licences and waits for your approval, about 16.6 GB), then set `LOOMFORM_GPU_WORKER_URL`, `LOOMFORM_GPU_WORKER_TOKEN` and `LOOMFORM_ENABLED_BACKENDS=fake,trellis2` in `.env` and run `docker compose up -d`. Then run `scripts/acceptance_phase1.py` with five real pictures. The worker image has never been built, and the real runner has never run.
+
+### Adding the concept model (text to 3D) and the depth model
+- Concept pictures use Qwen-Image (Apache-2.0, 57.7 GB). Its transformer alone is about 41 GB in bf16, so plan for a **48 GB GPU** or accept slow CPU offload. I have not measured it and did not price 48 GB cards: check your provider. Run it as a second worker (`GPU_WORKER_RUNNER=qwen-image`) and set `LOOMFORM_CONCEPT_WORKER_URL`, `LOOMFORM_CONCEPT_WORKER_TOKEN` and `LOOMFORM_ENABLED_CONCEPT_BACKENDS=fake,qwen-image`, `LOOMFORM_DEFAULT_CONCEPT_BACKEND=qwen-image`. `python -m gpu_worker.weights --group qwen-image` shows the plan first.
+- The depth model (Depth Anything V2 Small, about 99 MB) runs on a small GPU or even on CPU: `GPU_WORKER_RUNNER=depth-anything-v2-small`, group `depth`. Only needed for parallax videos made from a picture with no 3D model.
+- A worker can serve several tasks (`GPU_WORKER_RUNNER=trellis2,depth-anything-v2-small`), but one GPU rarely holds the 3D and concept models together.
+
+### Using it from the command line or an AI agent
+1. In the web app open **Tokens**, create one, and copy it (it is shown once).
+2. `export LOOMFORM_URL=https://your-site LOOMFORM_TOKEN=lf_...`
+3. `python -m loomform.client generate --image photo.png --wait` and `python -m loomform.client check <job id>`.
+4. For an agent that speaks MCP, run `python -m loomform.mcp_server` as its command (stdio). Files it saves go only into `LOOMFORM_MCP_DIR` (default `./loomform-out`). See `docs/AGENTS.md`.
+
+### Checking the web app in a real browser
+`python scripts/e2e_browser.py --firefox PATH --geckodriver PATH --blender CMD --ffmpeg PATH` starts a throwaway server with fake backends and drives the app through sign-in, models, concepts, code, finishing, props, video and tokens. It needs `pip install selenium`.
 
 ## 4. Things you must do (accounts, keys, approvals)
 | When | Step |
@@ -63,5 +84,6 @@ Follow `gpu_worker/README.md`. In short: rent a 24 GB GPU machine, run the worke
 | Before going live | Choose a host, a domain name and an HTTPS method. Approve the monthly cost. |
 | Before going live | Choose a project licence and add a `LICENSE` file. |
 | For object storage | Create a Cloudflare R2 (or S3) bucket and an API token limited to that bucket. Put the keys in `.env`, never in git. |
-| For GPUs (Phase 1) | Request access to the DINOv3 model on Hugging Face and create a read token. Create a GPU provider account, add a small prepaid balance, set the provider's spend limit, and approve each model download (size and licence are shown first). |
+| For GPUs | Request access to the DINOv3 model on Hugging Face and create a read token. Create a GPU provider account, add a small prepaid balance, set the provider's spend limit, and approve each model download (size and licence are shown first). |
+| Before opening sign-up | Add prompt and image moderation (not built), and read the DINOv3, Qwen-Image and Blender licence pages yourself. |
 | Regularly | Back up Postgres. Change the database password if it leaks. |

@@ -1,7 +1,7 @@
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -213,9 +213,7 @@ def cancel_job(job_id: str, user: User = Depends(current_user), db: Session = De
     job = own_job(db, user, job_id)
     if job.status in ("queued", "awaiting_approval"):
         job.status, job.stage = "cancelled", "cancelled"
-        job.finished_at = datetime.now(timezone.utc)
-        if job.status == "queued" and not job.gpu_seconds_used:
-            job.gpu_seconds_used = 0.0
+        job.finished_at = datetime.now(UTC)
     elif job.status == "running":
         job.cancel_requested = True
     else:

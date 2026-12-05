@@ -5,6 +5,8 @@ Speaks the worker protocol in `backend/loomform/gpu_protocol.py`. Two runners:
 | Runner | Needs | Use |
 | --- | --- | --- |
 | `fake` | Nothing (CPU) | Tests and local demos. Returns a placeholder sphere, labelled `simulated`. |
+| `qwen-image` | About 48 GB GPU (not measured), 57.7 GB of weights | Concept pictures for text-to-3D. **Not yet run.** |
+| `depth-anything-v2-small` | Small GPU or CPU, 99 MB | Depth for parallax videos. **Not yet run.** |
 | `trellis2` | 24 GB NVIDIA GPU, CUDA 12.4, the TRELLIS.2 environment, about 16.6 GB of weights | Real image-to-3D. **Not yet run by the developer.** |
 
 ## Try the fake worker (free)
@@ -23,6 +25,9 @@ GPU_WORKER_TOKEN=$(python -c "import secrets;print(secrets.token_hex(16))") GPU_
 6. Start the worker with `GPU_WORKER_TOKEN` set to a long random secret. Put HTTPS in front of it.
 7. Give the Loomform API `LOOMFORM_GPU_WORKER_URL`, `LOOMFORM_GPU_WORKER_TOKEN`, and `LOOMFORM_ENABLED_BACKENDS=fake,trellis2`.
 8. Run `scripts/acceptance_phase1.py` with five real images.
+
+## Several models
+`GPU_WORKER_RUNNER` takes a comma list, for example `trellis2,depth-anything-v2-small`. `python -m gpu_worker.weights --group qwen-image` (or `depth`) shows and downloads each model's files the same way, after `--i-approve`.
 
 ## Rules this worker follows
 - No nvdiffrast, no nvdiffrec, no BRIA RMBG-2.0 (licence reasons, see `licenses.yaml`). The stock `pipeline.json` is rewritten at download time to use BiRefNet and local paths.

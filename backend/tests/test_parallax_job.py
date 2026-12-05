@@ -8,7 +8,6 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
-from conftest import png_bytes
 from ffmpeg_env import tools
 from gpu_worker.app import create_app as create_worker
 from gpu_worker.runners.fake import FakeRunner
@@ -40,7 +39,8 @@ def asset(job, kind):
 
 
 def probe(data):
-    import os, tempfile
+    import os
+    import tempfile
     with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as f:
         f.write(data)
     out = subprocess.run([tools()[1], "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",

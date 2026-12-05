@@ -2,7 +2,7 @@
 so models can be swapped without touching the API, queue or UI."""
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Callable
+from collections.abc import Callable
 
 
 class JobCancelled(Exception):
@@ -28,6 +28,8 @@ class RunContext:
     # the remote id here, so a resumed job reconnects instead of paying for a second run.
     remember: Callable[[str, object], None] = lambda key, value: None
     recall: Callable[[str], object] = lambda key: None
+    # Tell the job that GPU time was used even though the run did not finish (it failed or was stopped).
+    charge: Callable[[float], None] = lambda seconds: None
 
 
 @dataclass

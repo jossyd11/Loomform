@@ -3,7 +3,6 @@ import logging
 import os
 import socket
 import threading
-import time
 
 from ..config import get_settings
 from ..context import AppContext, build_context

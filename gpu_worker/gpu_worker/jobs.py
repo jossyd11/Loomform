@@ -1,5 +1,4 @@
 """One-at-a-time job manager for the worker. A GPU holds one job; others wait in a queue."""
-import hashlib
 import logging
 import queue
 import shutil

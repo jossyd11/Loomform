@@ -1,6 +1,5 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
-from conftest import make_client, png_bytes
 from loomform.models import ApiToken
 
 
@@ -35,7 +34,7 @@ def test_bad_revoked_expired_and_deactivated_tokens_are_refused(app, ctx, admin,
     assert bearer(app, t["token"]).get("/api/auth/me").status_code == 401
     t2 = user.post("/api/tokens", json={"name": "y"}).json()
     with ctx.db.session() as s:
-        s.get(ApiToken, t2["id"]).expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+        s.get(ApiToken, t2["id"]).expires_at = datetime.now(UTC) - timedelta(days=1)
     assert bearer(app, t2["token"]).get("/api/auth/me").status_code == 401
     t3 = user.post("/api/tokens", json={"name": "z"}).json()
     uid = user.get("/api/auth/me").json()["id"]

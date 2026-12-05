@@ -47,7 +47,7 @@ def _palette(rgb: np.ndarray, mask: np.ndarray, k: int = 3) -> list[str]:
         lab = np.argmin(((px[:, None, :] - cent[None]) ** 2).sum(-1), axis=1)
         cent = np.array([px[lab == i].mean(0) if (lab == i).any() else cent[i] for i in range(k)])
     counts = np.bincount(lab, minlength=k)
-    return ["#%02x%02x%02x" % tuple(int(c) for c in cent[i]) for i in np.argsort(-counts)]
+    return ["#{:02x}{:02x}{:02x}".format(*(int(c) for c in cent[i])) for i in np.argsort(-counts)]
 
 
 def analyse(png: bytes) -> dict:

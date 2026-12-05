@@ -1,5 +1,5 @@
 from collections.abc import Iterator
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
@@ -32,7 +32,7 @@ def _bearer_user(header: str, db: Session) -> User:
     if scheme.lower() != "bearer" or not token.startswith(TOKEN_PREFIX):
         raise HTTPException(401, "Not signed in.")
     row = db.scalar(select(ApiToken).where(ApiToken.token_hash == sha256_hex(token.strip())))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if row is None or row.revoked or (row.expires_at and row.expires_at < now):
         raise HTTPException(401, "Not signed in.")
     user = db.get(User, row.user_id)
@@ -61,7 +61,7 @@ def _cookie_user(request: Request, ctx: AppContext, db: Session) -> User:
     if not token:
         raise HTTPException(401, "Not signed in.")
     sess = db.get(AuthSession, sha256_hex(token))
-    if sess is None or sess.expires_at < datetime.now(timezone.utc):
+    if sess is None or sess.expires_at < datetime.now(UTC):
         raise HTTPException(401, "Not signed in.")
     user = db.get(User, sess.user_id)
     if user is None or not user.is_active:

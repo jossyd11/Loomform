@@ -2,7 +2,6 @@
 meshes with positions, normals, one UV set and embedded PNG/JPEG textures. It refuses
 anything it does not understand (quantised data, sparse accessors, external files)."""
 import io
-import json
 import struct
 from dataclasses import dataclass, field
 

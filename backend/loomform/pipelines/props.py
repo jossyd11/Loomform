@@ -37,7 +37,7 @@ def run(io_: JobIO) -> None:
         (tmp / "in.glb").write_bytes(glb)
         try:
             res = blender.run_script(ctx.settings, "fracture.py", ["--in", str(tmp / "in.glb"), "--out", str(tmp / "o"),
-                                                                   "--pieces", str(opts["pieces"]), "--seed", str(job.seed % 100000)])
+                                                                   "--pieces", str(opts["pieces"]), "--seed", str(job.seed % 100000)], watch=io_.checkpoint)
         except blender.BlenderFailed as e:
             raise JobFailed(f"Could not split the model: {e}") from e
         pieces_glb = (tmp / "o" / "pieces.glb").read_bytes()
@@ -50,7 +50,7 @@ def run(io_: JobIO) -> None:
             io_.report("rigging", 0.55)
             try:
                 rig_res = blender.run_script(ctx.settings, "rig.py", ["--in", str(tmp / "in.glb"), "--out", str(tmp / "rigged.glb"),
-                                                                      "--bones", str(opts["rig_bones"])])
+                                                                      "--bones", str(opts["rig_bones"])], watch=io_.checkpoint)
                 rigged = ((tmp / "rigged.glb").read_bytes(), rig_res)
             except blender.BlenderFailed as e:
                 raise JobFailed(f"Could not rig the model: {e}") from e

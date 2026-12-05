@@ -13,7 +13,7 @@ import math
 import os
 import sys
 
-import bpy  # noqa: I001  (bpy must be imported before bmesh when run as a Python module)
+import bpy
 import numpy as np
 from mathutils import Vector
 

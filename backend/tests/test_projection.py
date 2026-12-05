@@ -16,7 +16,7 @@ def make_box(sx=1.0, sy=0.6, sz=0.4, size=192):
     tex = np.zeros((size, size, 3), dtype=np.uint8)
     cell = size // 3
     base_cols = [(220, 40, 40), (40, 200, 60), (50, 70, 230), (230, 210, 40), (200, 60, 200), (40, 210, 210)]
-    for i, (name, cs) in enumerate(corners.items()):
+    for i, cs in enumerate(corners.values()):
         r, c = divmod(i, 3)
         y0, x0 = r * (size // 2), c * cell
         noise = rng.integers(-35, 35, (size // 2, cell, 3))

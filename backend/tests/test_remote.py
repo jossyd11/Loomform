@@ -1,19 +1,16 @@
 """RemoteMeshBackend against the reference worker running its CPU fake runner (no GPU)."""
-import io
 import json
-import re
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from conftest import make_client, png_bytes, signup
+from conftest import png_bytes
 from gpu_worker.app import create_app as create_worker
 from gpu_worker.runners.fake import FAIL_SEED, SLOW_SEED, FakeRunner
 from loomform.backends.remote import RemoteMeshBackend
-from loomform.config import Settings
-from loomform.glb import read_glb_json, validate_glb
+from loomform.glb import validate_glb
 from loomform.jobs.worker import run_once
 from loomform.licensing import LicenceGateError
 from loomform.models import Asset, Job
@@ -281,3 +278,19 @@ def test_register_blocks_nvdiffrast_nvdiffrec_and_unknown_rmbg(ctx):
 
 def test_every_component_the_backend_declares_passes_the_gate(ctx):
     assert len(ctx.register.gate(RemoteMeshBackend.components)) == len(RemoteMeshBackend.components)
+
+
+def test_gpu_time_is_charged_when_a_run_fails_or_is_stopped(ctx, user, be, worker):
+    j = finish(ctx, user, submit(user, seed=FAIL_SEED).json()["id"])
+    assert j["status"] == "failed" and j["gpu_seconds_used"] > 0  # the worker burned time before failing
+    j2 = submit(user, seed=SLOW_SEED).json()
+    orig = be._wait
+
+    def cancel_then_wait(rid, c, started):
+        user.post(f"/api/jobs/{j2['id']}/cancel")
+        return orig(rid, c, started)
+
+    be._wait = cancel_then_wait
+    run_once(ctx)
+    j2 = user.get(f"/api/jobs/{j2['id']}").json()
+    assert j2["status"] == "cancelled" and j2["gpu_seconds_used"] > 0

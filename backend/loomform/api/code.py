@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
@@ -103,6 +103,6 @@ def review(job_id: str, body: ReviewBody, user: User = Depends(current_user), db
     if job.kind != "code" or job.status != "succeeded":
         raise HTTPException(409, "Only a finished code job can be reviewed.")
     job.params = {**job.params, "review": {"approved": body.approved, "notes": body.notes.strip(),
-                                           "at": datetime.now(timezone.utc).isoformat()}}
+                                           "at": datetime.now(UTC).isoformat()}}
     db.commit()
     return job_view(job, db)

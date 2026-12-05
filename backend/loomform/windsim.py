@@ -65,8 +65,6 @@ def build_props(blender_result: dict, parts_geom: dict, *, height_m: float, mate
         for i, p in enumerate(parts):
             if p["bbox"]["min"][1] > floor:
                 continue
-            vy = parts_geom[f"v{i}"][:, 1]
-            foot = (vy <= ymin + 0.03 * model_h)
             area = max(_footprint(parts_geom[f"v{i}"], parts_raw[i], ymin, model_h), 0.01 * s ** 2 * model_h ** 2) * s ** 2
             factor = 10.0 if ground == "bolted" else 1.0
             joints.append({"a": p["id"], "b": GROUND, "type": ground, "anchor": [p["com"][0], 0.0, p["com"][2]],

@@ -242,7 +242,10 @@ def check(code: str, partial: bool = False) -> GateResult:
         return GateResult(False, ["the file must be exactly: export function build(THREE) { ... }"])
     fn = body[0].declaration
     w = _Walker()
-    w.block(fn.body.body, 1)
+    try:
+        w.block(fn.body.body, 1)
+    except RecursionError:  # a very long chain such as 1+1+1+... nests deeper than the walker can follow
+        return GateResult(False, ["the code is nested too deeply"])
     if w.meshes > MAX_MESHES:
         w.err(f"the code can create more than {MAX_MESHES} meshes")
     if w.meshes == 0 and not w.errors and not partial:

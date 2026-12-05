@@ -22,7 +22,7 @@ def run_mesh_stages(io: JobIO, image: bytes | None, source_sha256: str | None, e
         req = JobRequest(job.id, "image" if image else job.input_type, job.prompt, image, job.seed, job.params,
                          extras={"passport_id": job.id, "components": [c["id"] for c in components]})
         rc = RunContext(report=lambda label, p: io.report(label, 0.1 + 0.8 * p), checkpoint=io.checkpoint,
-                        remember=io.remember, recall=io.recall)
+                        remember=io.remember, recall=io.recall, charge=io.add_gpu_seconds)
         result = backend.run(req, rc)
         io.checkpoint()
         for kind, (data, ctype) in result.extra_assets.items():

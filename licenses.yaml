@@ -79,6 +79,8 @@ components:
   - {id: py-boto3, packages: [boto3], kind: library, name: boto3 (optional, S3 storage), code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/boto/boto3/blob/develop/LICENSE"}
   - {id: py-psycopg, packages: [psycopg], kind: library, name: "psycopg 3 (optional, Postgres driver)", code_license: LGPL-3.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/psycopg/psycopg/blob/master/LICENSE.txt", notes: "Used unmodified as a separately installed library. LGPL; do not vendor or modify it."}
   # ---- Python libraries (development only) ----
+  - {id: py-ruff, packages: [ruff], kind: dev-library, name: Ruff (lint), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/astral-sh/ruff/blob/main/LICENSE"}
+  - {id: py-selenium, packages: [selenium], kind: dev-library, name: Selenium (browser test script), code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/SeleniumHQ/selenium/blob/trunk/LICENSE"}
   - {id: py-pytest, packages: [pytest], kind: dev-library, name: pytest, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/pytest-dev/pytest/blob/main/LICENSE"}
   - {id: py-httpx, packages: [httpx], kind: library, name: httpx, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/encode/httpx/blob/master/LICENSE.md"}
 

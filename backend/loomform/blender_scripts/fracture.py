@@ -14,7 +14,7 @@ import os
 import random
 import sys
 
-import bpy  # noqa: I001  (bpy must be imported before bmesh when run as a Python module)
+import bpy
 import bmesh
 import numpy as np
 from mathutils import Vector
@@ -52,6 +52,7 @@ def select_only(obj):
 def inside_points(bvh, lo, hi, n, rng):
     """Random points inside the solid: a ray along +X from the point must cross the surface an odd number of times."""
     pts, tries = [], 0
+    eps = 1e-5 * float((Vector(hi) - Vector(lo)).length or 1.0)  # a nudge past each surface hit, relative to the model's size
     while len(pts) < n and tries < n * 60:
         tries += 1
         p = Vector([rng.uniform(lo[i], hi[i]) for i in range(3)])
@@ -61,7 +62,7 @@ def inside_points(bvh, lo, hi, n, rng):
             if hit is None:
                 break
             crossings += 1
-            origin = hit + Vector((1e-5, 0, 0))
+            origin = hit + Vector((eps, 0, 0))
         if crossings % 2 == 1:
             pts.append(p)
     return pts
@@ -117,7 +118,9 @@ def main():
 
     base = bmesh.new()
     base.from_mesh(obj.data)
-    bmesh.ops.remove_doubles(base, verts=base.verts, dist=1e-6)
+    pts = np.array([v.co[:] for v in base.verts])
+    weld = 1e-6 * float(np.linalg.norm(pts.max(axis=0) - pts.min(axis=0)) or 1.0)  # relative, so the units do not matter
+    bmesh.ops.remove_doubles(base, verts=base.verts, dist=weld)
     bmesh.ops.recalc_face_normals(base, faces=base.faces)
     bmesh.ops.triangulate(base, faces=base.faces)
     if not base.faces:
@@ -126,6 +129,8 @@ def main():
     bvh = BVHTree.FromBMesh(base)
     verts0 = np.array([v.co[:] for v in base.verts])
     lo, hi = verts0.min(axis=0), verts0.max(axis=0)
+    diag = float(np.linalg.norm(hi - lo)) or 1.0
+    tol = 1e-5 * diag  # tolerances scale with the model, whatever units it was made in
 
     cands = inside_points(bvh, lo, hi, 600, rng)
     if len(cands) < max(a.pieces, 2):
@@ -139,8 +144,7 @@ def main():
             if i == j:
                 continue
             geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-            before = {f for f in bm.faces}
-            bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=(s + t) / 2, plane_no=(t - s).normalized(), clear_outer=True)
+            bmesh.ops.bisect_plane(bm, geom=geom, dist=tol * 0.1, plane_co=(s + t) / 2, plane_no=(t - s).normalized(), clear_outer=True)
             boundary = [e for e in bm.edges if e.is_boundary]
             if boundary:
                 bmesh.ops.holes_fill(bm, edges=boundary, sides=0)
@@ -176,7 +180,7 @@ def main():
                 continue
             n = np.array((t - s).normalized()[:])
             mid = np.array(((s + t) / 2)[:])
-            on_plane = (np.abs((tri_p - mid) @ n).max(axis=1) < 1e-4) & (np.abs(normal @ n) > 0.98)
+            on_plane = (np.abs((tri_p - mid) @ n).max(axis=1) < 10 * tol) & (np.abs(normal @ n) > 0.98)
             cut_face |= on_plane
             if on_plane.any() and k < j:
                 joints.append({"a": k, "b": j, "area": float(area[on_plane].sum()),

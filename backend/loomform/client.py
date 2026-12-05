@@ -3,7 +3,6 @@ they get exactly what the web app gets: the same sign-in rules, limits and licen
 import argparse
 import hashlib
 import json
-import mimetypes
 import os
 import sys
 import time

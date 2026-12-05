@@ -1,5 +1,5 @@
 """Personal access tokens, for the command line and the MCP server."""
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -26,7 +26,7 @@ def create_token(body: TokenBody, user: User = Depends(session_user), db: Sessio
         raise HTTPException(429, "You have too many active tokens. Revoke some first.")
     token = TOKEN_PREFIX + new_token()
     row = ApiToken(user_id=user.id, name=body.name.strip(), token_hash=sha256_hex(token), prefix=token[:10],
-                   expires_at=datetime.now(timezone.utc) + timedelta(days=body.days_valid))
+                   expires_at=datetime.now(UTC) + timedelta(days=body.days_valid))
     db.add(row)
     db.commit()
     return {"id": row.id, "name": row.name, "token": token, "expires_at": row.expires_at}  # shown once

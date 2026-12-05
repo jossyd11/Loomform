@@ -1,17 +1,16 @@
 """Text -> four concept pictures -> approval -> 3D."""
 import hashlib
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import png_bytes, signup
+from conftest import signup
 from gpu_worker.app import create_app as create_worker
 from gpu_worker.runners.fake import FakeRunner
 from loomform.backends.remote import RemoteConceptBackend, RemoteMeshBackend
 from loomform.jobs.worker import run_once
-from loomform.licensing import LicenceGateError
-from loomform.models import Asset, Job
+from loomform.models import Job
 
 TOKEN = "t" * 32
 
@@ -27,8 +26,8 @@ def worker(tmp_path):
 def remote(settings, ctx, worker):
     settings.gpu_worker_url, settings.gpu_worker_token, settings.gpu_poll_seconds = "http://worker", TOKEN, 0.01
     settings.default_concept_backend = "qwen-image"
-    mk = lambda: TestClient(worker, base_url="http://worker")  # noqa: E731
-    nap = lambda s: __import__("time").sleep(0.01)  # noqa: E731
+    mk = lambda: TestClient(worker, base_url="http://worker")
+    nap = lambda s: __import__("time").sleep(0.01)
     ctx.backends["trellis2"] = RemoteMeshBackend(settings, client=mk(), sleep=nap)
     ctx.concept_backends["qwen-image"] = RemoteConceptBackend(settings, client=mk(), sleep=nap)
     return worker
@@ -143,7 +142,7 @@ def test_waiting_jobs_are_capped_and_expire(ctx, settings, admin, user, remote):
     r = user.post("/api/jobs", data={"prompt": "third", "backend": "trellis2"})
     assert r.status_code == 429 and "waiting for your approval" in r.json()["detail"]
     with ctx.db.session() as s:
-        s.get(Job, ids[0]).created_at = datetime.now(timezone.utc) - timedelta(hours=settings.awaiting_ttl_hours + 1)
+        s.get(Job, ids[0]).created_at = datetime.now(UTC) - timedelta(hours=settings.awaiting_ttl_hours + 1)
     run_once(ctx)  # the sweep runs at the start of each worker step
     old = get(user, ids[0])
     assert old["status"] == "cancelled" and "in time" in old["error"] and not concepts_of(old)

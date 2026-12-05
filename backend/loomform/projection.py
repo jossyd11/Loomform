@@ -172,7 +172,7 @@ def fit_camera(p: np.ndarray, faces: np.ndarray, alpha: np.ndarray, rgb: np.ndar
     if rgb is not None and uvs is not None and tex is not None and len(pool) > 1:
         src = _canonical_rgb(rgb, alpha)
         errs = []
-        for iou, yaw, pitch in pool:
+        for _, yaw, pitch in pool:
             img, m = render_colour(p, faces, uvs, tex, yaw, pitch)
             both = m & target
             errs.append(float(np.abs(img[both] - src[both]).mean()) if both.any() else 1.0)

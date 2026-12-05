@@ -37,7 +37,7 @@ class Trellis2Runner:
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
         os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
-        from trellis2.pipelines import Trellis2ImageTo3DPipeline  # noqa: PLC0415
+        from trellis2.pipelines import Trellis2ImageTo3DPipeline
 
         self.pipeline = Trellis2ImageTo3DPipeline.from_pretrained(str(self.dir / "trellis2-4b"))
         self.pipeline.cuda()

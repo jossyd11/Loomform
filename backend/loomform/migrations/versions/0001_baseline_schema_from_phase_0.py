@@ -1,7 +1,7 @@
 """baseline schema from phase 0
 
 Revision ID: 0001
-Revises: 
+Revises:
 Create Date: 2026-12-05
 """
 from alembic import op

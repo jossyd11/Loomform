@@ -6,6 +6,7 @@ Safety properties:
 - Cancel and the global stop switch reach the worker (best effort) and the job is released.
 - Nothing from the worker is trusted: sizes are capped, files are structurally checked, and
   the components it reports must be a subset of what the backend declared (licence gate)."""
+import contextlib
 import io
 import json
 import logging
@@ -112,10 +113,8 @@ class RemoteWorkerMixin:
             log.warning("could not cancel remote job %s; the worker's own timeout will stop it", rid)
 
     def _best_effort_delete(self, rid: str) -> None:
-        try:
+        with contextlib.suppress(httpx.HTTPError):
             self.client.delete(f"/v1/jobs/{rid}", headers=self.headers, timeout=10)
-        except httpx.HTTPError:
-            pass
 
     def _run_remote(self, work: WorkRequest, image: bytes | None, ctx: RunContext) -> tuple[str, JobStatus, float]:
         """Submit (or reconnect), wait, and return (remote id, final status, started time)."""
@@ -129,10 +128,15 @@ class RemoteWorkerMixin:
         except JobCancelled:
             self._cancel(rid)
             ctx.remember(self._rkey, None)  # a resumed job (GPU stop) must start a fresh remote run
+            ctx.charge(time.monotonic() - started)
+            raise
+        except RemoteError:
+            ctx.charge(time.monotonic() - started)  # a timeout or a lost worker still cost GPU time
             raise
         if status.status != "succeeded":
             self._best_effort_delete(rid)
             ctx.remember(self._rkey, None)
+            ctx.charge(status.gpu_seconds or (time.monotonic() - started))
             raise RemoteError(f"worker reported {status.status}: {status.error}")
         return rid, status, started
 
@@ -191,10 +195,15 @@ class RemoteMeshBackend(RemoteWorkerMixin, Backend):
         except JobCancelled:
             self._cancel(rid)
             ctx.remember(self._rkey, None)
+            ctx.charge(time.monotonic() - started)
+            raise
+        except RemoteError:
+            ctx.charge(time.monotonic() - started)
             raise
         if status.status != "succeeded":
             self._best_effort_delete(rid)
             ctx.remember(self._rkey, None)
+            ctx.charge(status.gpu_seconds or (time.monotonic() - started))
             raise RemoteError(f"worker reported {status.status}: {status.error}")
         glb = self._fetch(rid, "glb", self.s.max_glb_bytes)
         meta_raw = self._fetch(rid, "meta", MAX_META_BYTES)

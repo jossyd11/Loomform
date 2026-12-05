@@ -1,6 +1,6 @@
 """Per-user limits: jobs per day, GPU seconds per day, jobs running at once, storage."""
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
@@ -33,7 +33,7 @@ class Usage:
 
 
 def limits_for(user: User, s: Settings) -> Limits:
-    pick = lambda override, default: default if override is None else override  # noqa: E731
+    pick = lambda override, default: default if override is None else override
     return Limits(
         pick(user.daily_jobs, s.default_daily_jobs),
         pick(user.daily_gpu_seconds, s.default_daily_gpu_seconds),
@@ -43,7 +43,7 @@ def limits_for(user: User, s: Settings) -> Limits:
 
 
 def usage_for(session: Session, user_id: str) -> Usage:
-    start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     charged = case((Job.status.in_(ACTIVE), Job.gpu_seconds_reserved), else_=Job.gpu_seconds_used)
     jobs_today, gpu = session.execute(
         select(func.count(Job.id), func.coalesce(func.sum(charged), 0.0)).where(Job.user_id == user_id, Job.created_at >= start)

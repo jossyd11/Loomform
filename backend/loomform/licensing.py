@@ -2,7 +2,7 @@
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 import yaml
@@ -67,7 +67,7 @@ def build_passport(*, job_id: str, input_type: str, input_sha256: str | None, pr
         "schema": "loomform.passport/1",
         "job_id": job_id,
         "kind": kind,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "loomform_version": __version__,
         "backend": {"id": backend_id, "version": backend_version},
         "seed": seed,

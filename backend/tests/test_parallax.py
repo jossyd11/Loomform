@@ -85,7 +85,8 @@ def test_mp4_is_valid_h264_with_the_right_length_and_loops(settings):
     p = ParallaxParams(seconds=2, fps=24, amplitude=0.04)
     data = encode_mp4(settings, render_frames(rgb, depth, p), 160, 120, 24)
     assert data[4:8] == b"ftyp" and len(data) > 2000
-    import tempfile, os
+    import tempfile
+    import os
     with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as f:
         f.write(data)
     out = subprocess.run([probe, "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",

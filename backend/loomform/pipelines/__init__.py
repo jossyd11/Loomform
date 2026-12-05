@@ -1,7 +1,7 @@
 """One module per job kind. Each exposes `run(io)`. The registry is filled lazily so a kind
 that needs optional tools (Blender, ffmpeg) only imports them when such a job runs."""
 import importlib
-from typing import Callable
+from collections.abc import Callable
 
 KINDS = ("mesh", "text3d", "finish", "code", "parallax", "props")
 

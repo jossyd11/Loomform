@@ -91,3 +91,11 @@ def test_the_gate_reads_code_it_never_runs(tmp_path):
     marker = tmp_path / "ran"
     nasty = f"export function build(THREE) {{ const root = new THREE.Group(); root.add(new THREE.Mesh()); require('fs').writeFileSync('{marker}', 'x'); return root; }}"
     assert not gates.check(nasty).ok and not marker.exists()
+
+
+def test_extremely_deep_expressions_are_refused_not_crashed():
+    chain = "export function build(THREE) { const root = new THREE.Group(); root.add(new THREE.Mesh()); const x = " + "1+" * 2500 + "1; return root; }"
+    r = gates.check(chain)
+    assert not r.ok and any("deeply" in e or "parse" in e for e in r.errors)
+    parens = chain.replace("1+" * 2500, "(" * 3000).replace("1; return", "1" + ")" * 3000 + "; return")
+    assert not gates.check(parens).ok

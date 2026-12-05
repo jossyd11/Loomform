@@ -11,7 +11,7 @@ import json
 import os
 import sys
 
-import bpy  # noqa: I001  (bpy must be imported before bmesh when run as a Python module)
+import bpy
 import bmesh
 
 
@@ -92,8 +92,10 @@ def main():
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     before = len(bm.faces)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
-    bmesh.ops.dissolve_degenerate(bm, dist=1e-7, edges=bm.edges)
+    co = [v.co for v in bm.verts]
+    size = max((max(c[i] for c in co) - min(c[i] for c in co)) for i in range(3)) if co else 1.0
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6 * (size or 1.0))  # relative, so the units do not matter
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-7 * (size or 1.0), edges=bm.edges)
     loose = [v for v in bm.verts if not v.link_faces]
     if loose:
         bmesh.ops.delete(bm, geom=loose, context="VERTS")

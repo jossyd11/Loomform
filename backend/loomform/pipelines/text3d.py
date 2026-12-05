@@ -21,7 +21,7 @@ def run(io: JobIO) -> None:
         io.report("concepts", 0.05)
         req = ConceptRequest(job.id, job.prompt or "", (job.seed + rnd * 1000) % (2**31), 4, ctx.settings.concept_image_size, rnd)
         res = cb.run(req, RunContext(report=lambda label, p: io.report(label, 0.05 + 0.9 * p), checkpoint=io.checkpoint,
-                                     remember=io.remember, recall=io.recall))
+                                     remember=io.remember, recall=io.recall, charge=io.add_gpu_seconds))
         io.checkpoint()
         if len(res.images) != req.n:
             raise JobFailed("The concept step returned the wrong number of pictures.")

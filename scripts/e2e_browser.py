@@ -7,12 +7,10 @@ sandboxed frame really ran it), finishing, breakable props with a wind test, a p
 Needs `selenium` (pip install selenium), a built web app (cd frontend && npm run build), and a Firefox.
 It does not need a GPU or WebGL; where WebGL is missing the app says so and the script accepts that."""
 import argparse
-import io
 import os
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 from PIL import Image, ImageDraw

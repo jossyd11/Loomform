@@ -10,7 +10,7 @@ from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
-from .client import ApiError, LoomformClient
+from .client import LoomformClient
 
 INSTRUCTIONS = (
     "Loomform makes game-ready 3D assets from a picture or a sentence. Typical order: loomform_generate_mesh "

@@ -1,6 +1,5 @@
 """Finishing, with a real headless Blender and the CPU fake GPU worker."""
 import io
-import json
 
 import numpy as np
 import pytest
@@ -8,7 +7,6 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
 from blender_env import blender_cmd
-from conftest import make_client
 from gpu_worker.app import create_app as create_worker
 from gpu_worker.runners.fake import FakeRunner
 from loomform.backends.remote import RemoteMeshBackend

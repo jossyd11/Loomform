@@ -94,7 +94,7 @@ def run(io_: JobIO) -> None:
         buf = io.BytesIO()
         img.save(buf, format="PNG")
         res = be.run(job.id, buf.getvalue(), RunContext(report=lambda label, p: io_.report(label, 0.1 + 0.2 * p), checkpoint=io_.checkpoint,
-                                                        remember=io_.remember, recall=io_.recall))
+                                                        remember=io_.remember, recall=io_.recall, charge=io_.add_gpu_seconds))
         io_.add_gpu_seconds(res.gpu_seconds_used)
         depth = np.asarray(Image.fromarray((np.clip(res.depth, 0, 1) * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR), dtype=np.float32) / 255.0
         info = {"source": prov.backend_id}

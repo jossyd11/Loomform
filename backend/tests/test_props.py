@@ -119,8 +119,8 @@ def test_rules(app, ctx, admin, user, parent, settings):
 
 def test_a_model_that_is_not_a_closed_solid_fails_clearly(ctx, user, settings):
     # the fake text-to-3D cube is closed, but a text job from the fake backend has no GLB solid problems; use an open mesh instead
-    from loomform.glb import build_plain_meshes_glb, build_pbr_glb
-    from loomform.models import Asset, Job
+    from loomform.glb import build_pbr_glb
+    from loomform.models import Asset
     r = user.post("/api/jobs", data={"prompt": "a crate"}).json()
     run_once(ctx)
     settings.blender_cmd = blender_cmd()

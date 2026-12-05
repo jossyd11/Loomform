@@ -21,7 +21,7 @@ class Database:
         self.engine = create_engine(url, **kwargs)
         if url.startswith("sqlite"):
             @event.listens_for(self.engine, "connect")
-            def _pragma(dbapi_conn, _):  # noqa: ANN001
+            def _pragma(dbapi_conn, _):
                 cur = dbapi_conn.cursor()
                 cur.execute("PRAGMA foreign_keys=ON")
                 cur.execute("PRAGMA journal_mode=WAL")

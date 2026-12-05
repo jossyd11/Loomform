@@ -5,10 +5,9 @@ import httpx
 import pytest
 from PIL import Image, ImageDraw
 
-from conftest import png_bytes, signup
+from conftest import signup
 from loomform.codegen.backends import LlmCodeBackend
 from loomform.jobs.worker import run_once
-from loomform.licensing import LicenceGateError
 
 
 def submit(user, prompt=None, image=None, **form):

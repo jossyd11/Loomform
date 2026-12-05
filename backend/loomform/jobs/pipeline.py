@@ -2,7 +2,7 @@
 approval pauses, failure messages. The work itself lives in loomform/pipelines/<kind>.py.
 Each finished stage is recorded in job.state, so an interrupted job resumes where it stopped."""
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from ..context import AppContext
 from ..licensing import LicenceGateError
@@ -29,7 +29,7 @@ def run_job(ctx: AppContext, job_id: str, worker_id: str) -> str:
         return "awaiting_approval"
     except Stop as stop:
         if stop.reason == "cancel":
-            io.update(status="cancelled", stage="cancelled", finished_at=datetime.now(timezone.utc),
+            io.update(status="cancelled", stage="cancelled", finished_at=datetime.now(UTC),
                       locked_by=None, locked_at=None)
             return "cancelled"
         with ctx.db.session() as s:  # GPU stop switch: back to the queue, and the attempt does not count
@@ -52,5 +52,5 @@ def _fail(ctx: AppContext, job_id: str, message: str) -> None:
     with ctx.db.session() as s:
         j = s.get(Job, job_id)
         j.status, j.stage, j.error = "failed", "failed", message
-        j.finished_at = datetime.now(timezone.utc)
+        j.finished_at = datetime.now(UTC)
         j.locked_by = j.locked_at = None

@@ -1,5 +1,6 @@
-from dataclasses import dataclass, field
-from typing import Callable, Protocol
+from dataclasses import dataclass
+from typing import Protocol
+from collections.abc import Callable
 
 from loomform.gpu_protocol import WorkerMeta, WorkRequest
 

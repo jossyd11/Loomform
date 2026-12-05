@@ -12,7 +12,7 @@ Ideas taken (no code), with their licences for reference:
 
 Not used and not opened: DepthFlow (AGPL-3.0) and Hunyuan3D-1 (non-commercial). The parallax and multi-view stages will be designed from first principles.
 
-I did not open those repositories in this session; the table above rests on the licence names in the project brief. Confirm each licence before reusing any code, and add a row below when you do.
+I did not open those repositories in any session; the table above rests on the licence names in the project brief. Confirm each licence before reusing any code, and add a row below when you do. Phases 2 to 6 copied no code from any project. The "staged passes with a gate" design in the code route follows the idea named in the brief for img2threejs, written from scratch.
 
 ## Reuse log
 | Date | Source | File(s) | Licence | Notice kept |

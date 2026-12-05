@@ -14,7 +14,7 @@ services:
   migrate:
     <<: &app
       image: loomform-backend:local
-      build: {context: ., dockerfile: backend/Dockerfile}
+      build: {context: ., dockerfile: backend/Dockerfile, args: {WITH_TOOLS: "${WITH_TOOLS:-0}"}}
       environment: &env
         LOOMFORM_ENV: prod
         LOOMFORM_COOKIE_SECURE: "true"
@@ -28,6 +28,15 @@ services:
         LOOMFORM_GPU_STOP: ${LOOMFORM_GPU_STOP:-false}
         LOOMFORM_GPU_WORKER_URL: ${LOOMFORM_GPU_WORKER_URL:-}
         LOOMFORM_GPU_WORKER_TOKEN: ${LOOMFORM_GPU_WORKER_TOKEN:-}
+        LOOMFORM_ENABLED_CONCEPT_BACKENDS: ${LOOMFORM_ENABLED_CONCEPT_BACKENDS:-fake}
+        LOOMFORM_DEFAULT_CONCEPT_BACKEND: ${LOOMFORM_DEFAULT_CONCEPT_BACKEND:-fake}
+        LOOMFORM_CONCEPT_WORKER_URL: ${LOOMFORM_CONCEPT_WORKER_URL:-}
+        LOOMFORM_CONCEPT_WORKER_TOKEN: ${LOOMFORM_CONCEPT_WORKER_TOKEN:-}
+        LOOMFORM_ENABLED_DEPTH_BACKENDS: ${LOOMFORM_ENABLED_DEPTH_BACKENDS:-heuristic}
+        LOOMFORM_DEPTH_WORKER_URL: ${LOOMFORM_DEPTH_WORKER_URL:-}
+        LOOMFORM_DEPTH_WORKER_TOKEN: ${LOOMFORM_DEPTH_WORKER_TOKEN:-}
+        # Finishing, props and video need the tools image: docker compose build --build-arg WITH_TOOLS=1
+        LOOMFORM_BLENDER_CMD: ${LOOMFORM_BLENDER_CMD:-}
       volumes: [objects:/data]
     command: ["python", "-m", "loomform.cli", "migrate"]
     restart: "no"

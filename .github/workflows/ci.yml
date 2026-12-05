@@ -10,13 +10,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install -e "backend[dev]" pyyaml
-      - run: pip install -e gpu_worker
+      # Blender (as the bpy module, 4.2 LTS) and FFmpeg let the finishing, props and video tests run for real.
+      - name: System libraries for Blender, and FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libgl1 libsm6 libxrender1 libegl1
+      - run: pip install -e "backend[dev]" -e gpu_worker pyyaml "bpy==4.2.23"
+      - run: ruff check --config backend/pyproject.toml backend gpu_worker scripts
       - run: python scripts/check_licenses.py
+      - run: python scripts/make_code_fixtures.py --check
       - run: python -m loomform.cli check-licenses
         working-directory: backend
       - run: python -m pytest -q
         working-directory: backend
+        env:
+          LOOMFORM_TEST_BLENDER_CMD: python
       - run: python -m pytest -q
         working-directory: gpu_worker
       - run: python ../scripts/smoke.py --spawn

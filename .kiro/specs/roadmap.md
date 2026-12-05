@@ -8,3 +8,7 @@
 | 4 Code route | Spec, staged Three.js passes, review gates, sandboxed iframe preview | A crate and a lamp pass side-by-side review | LLM provider terms |
 | 5 Motion | Own depth-parallax renderer, MP4 loop | A seamless loop exports to MP4 | Depth model, ffmpeg build licence |
 | 6 Game extras | Parts, break points, rig, MCP server | A prop breaks apart in a wind test; Kiro can request an asset | Part-splitting and auto-rig weights |
+
+
+## Status after the one-go build
+Phases 2 to 6 are built and tested without a GPU (see `phases-2-to-6/`). Everything that needs a real model is unrun.

@@ -1,6 +1,6 @@
 """What a pipeline can do while it runs a job: report progress, check for cancel or stop,
 keep resumable state, store assets, read inputs, and write the licence passport."""
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from sqlalchemy import select
 
@@ -137,5 +137,5 @@ class JobIO:
         return self.asset_info(self.job.input_asset_id).sha256 if self.job.input_asset_id else None
 
     def finish(self) -> None:
-        self.update(status="succeeded", stage="done", progress=1.0, finished_at=datetime.now(timezone.utc),
+        self.update(status="succeeded", stage="done", progress=1.0, finished_at=datetime.now(UTC),
                     locked_by=None, locked_at=None, error=None)

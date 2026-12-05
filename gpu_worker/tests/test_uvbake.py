@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 
 from gpu_worker.uvbake import dilate, interpolate, rasterize_uv
 
@@ -104,7 +103,6 @@ def test_dilate_does_not_wrap_around_the_atlas_edge():
 
 def test_performance_100k_faces_4k_atlas():
     import time
-    rng = np.random.default_rng(1)
     g = 320
     xs, ys = np.meshgrid(np.arange(g), np.arange(g))
     base = np.stack([xs, ys], -1).reshape(-1, 2) / g

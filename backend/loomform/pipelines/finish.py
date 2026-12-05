@@ -10,7 +10,7 @@ from PIL import Image
 from .. import blender, colliders
 from ..finishing import as_array, build_lod
 from ..glb import build_plain_meshes_glb
-from ..gltf_io import MeshData, read_glb_mesh
+from ..gltf_io import read_glb_mesh
 from ..imaging import key_cutout
 from ..projection import confidence_image, fit_camera, project_source
 from .io import JobFailed, JobIO
@@ -58,7 +58,7 @@ def run(io_: JobIO) -> None:
         try:
             stats = blender.run_script(ctx.settings, "finish_geometry.py", [
                 "--in", str(tmp / "in.glb"), "--out", str(tmp / "out"), "--lod0", str(opts["lod0_faces"]),
-                "--lod1", str(opts["lod1_faces"]), "--lod2", str(opts["lod2_faces"])])
+                "--lod1", str(opts["lod1_faces"]), "--lod2", str(opts["lod2_faces"])], watch=io_.checkpoint)
         except blender.BlenderFailed as e:
             raise JobFailed(f"Cleaning the mesh failed: {e}") from e
         lods = {n: read_glb_mesh((tmp / "out" / f"{n}.glb").read_bytes()) for n in ("lod0", "lod1", "lod2")}

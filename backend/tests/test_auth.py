@@ -1,4 +1,4 @@
-from conftest import H, invite, make_client, signup
+from conftest import invite, make_client
 
 
 def test_requires_login(client):
