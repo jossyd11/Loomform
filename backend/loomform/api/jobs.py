@@ -28,7 +28,7 @@ def job_view(job: Job, db: Session, assets: list[Asset] | None = None) -> dict:
     return {
         "id": job.id, "kind": job.kind, "parent_job_id": job.parent_job_id, "status": job.status, "stage": job.stage,
         "progress": round(job.progress, 3), "input_type": job.input_type, "prompt": job.prompt, "backend": job.backend,
-        "seed": job.seed, "params": job.params, "error": job.error, "created_at": job.created_at,
+        "seed": job.seed, "params": job.params, "input_asset_id": job.input_asset_id, "error": job.error, "created_at": job.created_at,
         "finished_at": job.finished_at, "gpu_seconds_used": job.gpu_seconds_used,
         "assets": [{"id": a.id, "kind": a.kind, "content_type": a.content_type, "size": a.size} for a in assets],
     }

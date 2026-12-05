@@ -30,3 +30,19 @@ label { display:block; margin:.6rem 0; font-size:.9rem; color:var(--muted); } la
 .stopbox { display:flex; gap:.75rem; align-items:center; flex-wrap:wrap; padding:.6rem; border:1px solid var(--line); border-radius:8px; } .stopbox.on { border-color:var(--bad); background:#2a1a1c; }
 .muted { color:var(--muted); } .small { font-size:.8rem; } .center { text-align:center; } ul.plain { padding-left:1.1rem; }
 code { background:#0f1218; padding:.05rem .3rem; border-radius:4px; }
+.tabs { display:flex; gap:.3rem; margin-bottom:.4rem; } .tabs button { flex:1; }
+.kind { font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-right:.3rem; }
+.badge.awaiting_approval { color:#ffd166; } .badge.cancelled { color:var(--muted); }
+.grid4 { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:.8rem; } .grid4 figure { margin:0; } .grid4 img { width:100%; border-radius:8px; background:#0e1117; display:block; margin-bottom:.4rem; } .grid4 button { width:100%; }
+.sidebyside { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; } .sidebyside figure { margin:0; } .sidebyside img { width:100%; border-radius:8px; background:#0e1117; }
+.sandbox iframe { width:100%; height:min(46vh,380px); border:0; border-radius:8px; background:#0e1117; display:block; }
+.viewer-note-box { display:grid; place-items:center; height:200px; background:#0e1117; border-radius:8px; color:var(--muted); padding:1rem; text-align:center; }
+.code-edit textarea { font-family:ui-monospace,monospace; font-size:.8rem; line-height:1.4; }
+.review, .next, .windtest, .subform { border-top:1px solid var(--line); margin-top:.8rem; padding-top:.6rem; }
+.subform { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:.4rem .8rem; border:1px solid var(--line); border-radius:8px; padding:.6rem; margin-top:.5rem; }
+label.inline { display:inline-flex; align-items:center; gap:.4rem; margin:.2rem .6rem .2rem 0; } label.inline input { width:auto; margin:0; }
+.ok { color:var(--ok); } .hint { background:#1f2a3a; padding:.4rem .6rem; border-radius:6px; }
+.video, .parallax-live canvas, img.depth { max-width:100%; border-radius:8px; display:block; }
+.report p { margin:.3rem 0; } pre { background:#0f1218; padding:.5rem; border-radius:6px; overflow:auto; }
+select { width:100%; background:#0f1218; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:.45rem; font:inherit; }
+@media (max-width: 800px) { .sidebyside { grid-template-columns:1fr; } }

@@ -10,3 +10,4 @@ dist/
 /data/
 .coverage
 *.egg-info/
+public/sandbox/runtime.js

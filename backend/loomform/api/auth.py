@@ -1,4 +1,5 @@
 import re
+import shutil
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -6,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from .. import blender
 from ..context import AppContext
 from ..limits import limits_for, usage_for
 from ..models import AuthSession, Invite, User
@@ -40,6 +42,13 @@ def user_view(user: User, ctx: AppContext, db: Session) -> dict:
         "limits": lim.__dict__, "usage": use.__dict__,
         "upload": {"max_bytes": ctx.settings.max_upload_bytes, "max_prompt_chars": ctx.settings.max_prompt_chars},
         "backends": list(ctx.backends), "default_backend": ctx.settings.default_backend,
+        "backend_info": {k: {"accepts_text": b.accepts_text} for k, b in ctx.backends.items()},
+        "features": {
+            "finish": blender.available(ctx.settings), "props": blender.available(ctx.settings),
+            "video": shutil.which(ctx.settings.ffmpeg_cmd) is not None,
+            "concept_backends": list(ctx.concept_backends), "code_backends": list(ctx.code_backends),
+            "depth_backends": list(ctx.depth_backends),
+        },
     }
 
 

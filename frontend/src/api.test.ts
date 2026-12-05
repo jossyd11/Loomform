@@ -64,9 +64,11 @@ describe("backend choice", () => {
     const [, init] = fn.mock.calls[0] as unknown as [string, RequestInit];
     expect((init.body as FormData).get("backend")).toBe("trellis2");
   });
-  it("treats every backend except fake as image only", async () => {
+  it("knows which backends need a picture", async () => {
     const { imageOnly } = await import("./api");
-    expect(imageOnly("trellis2")).toBe(true);
-    expect(imageOnly("fake")).toBe(false);
+    const me = { backend_info: { fake: { accepts_text: true }, trellis2: { accepts_text: false } } } as never;
+    expect(imageOnly(me, "trellis2")).toBe(true);
+    expect(imageOnly(me, "fake")).toBe(false);
+    expect(imageOnly(me, "unknown")).toBe(false);
   });
 });

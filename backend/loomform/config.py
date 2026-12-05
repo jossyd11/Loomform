@@ -89,6 +89,8 @@ class Settings(BaseSettings):
     ffmpeg_cmd: str = "ffmpeg"
     ffmpeg_vcodec: str = "libx264"
 
+    static_dir: str = ""  # a built web app (frontend/dist) to serve from this process; empty = serve the API only
+
     cors_origins: str = ""  # comma separated; empty = same origin only
 
     def __repr__(self) -> str:  # never print the worker token in logs or tracebacks

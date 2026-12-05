@@ -57,3 +57,10 @@ class FakeBackend(Backend):
 
     def provenance(self) -> Provenance:
         return Provenance(self.id, self.version, list(self.components), {"geometry": "unit cube", "simulated": True})
+
+
+class FakeImageOnlyBackend(FakeBackend):
+    """The fake backend, but like a real model it cannot start from text alone, so text goes through
+    concept pictures. For demos and tests of the approval step without a GPU."""
+    id = "fake-img"
+    accepts_text = False

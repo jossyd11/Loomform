@@ -1,6 +1,6 @@
 from ..config import Settings
 from .base import Backend, ConceptBackend, DepthBackend
-from .fake import FakeBackend
+from .fake import FakeBackend, FakeImageOnlyBackend
 from .fake_extra import FakeConceptBackend, HeuristicDepthBackend
 
 
@@ -22,7 +22,8 @@ def build_backends(settings: Settings) -> dict[str, Backend]:
         from .remote import RemoteMeshBackend  # imported lazily: it needs httpx and worker settings
         return RemoteMeshBackend(settings)
 
-    return _build("mesh", settings.backend_ids, settings.default_backend, {"fake": lambda: FakeBackend(), "trellis2": remote})
+    return _build("mesh", settings.backend_ids, settings.default_backend,
+                  {"fake": lambda: FakeBackend(), "fake-img": lambda: FakeImageOnlyBackend(), "trellis2": remote})
 
 
 def build_concept_backends(settings: Settings) -> dict[str, ConceptBackend]:
