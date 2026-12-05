@@ -50,7 +50,26 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_window_seconds: int = 900
 
+    # remote GPU worker (Phase 1). The token is a secret: set it only through the environment.
+    gpu_worker_url: str = ""
+    gpu_worker_token: str = ""
+    gpu_job_timeout_seconds: int = 900
+    gpu_poll_seconds: float = 2.0
+    gpu_max_poll_errors: int = 5
+    gpu_estimate_seconds: float = 120.0  # reserved from the user's budget before the run
+    gpu_usd_per_second: float = 0.00019  # only used for the estimate shown to operators
+    mesh_pipeline_type: str = "1024_cascade"  # 512 | 1024 | 1024_cascade | 1536_cascade
+    mesh_texture_size: int = 2048
+    mesh_target_faces: int = 200_000
+    max_glb_bytes: int = 150 * 1024 * 1024
+    max_glb_faces: int = 2_000_000
+
     cors_origins: str = ""  # comma separated; empty = same origin only
+
+    def __repr__(self) -> str:  # never print the worker token in logs or tracebacks
+        return "Settings(...)"
+
+    __str__ = __repr__
 
     @property
     def backend_ids(self) -> list[str]:

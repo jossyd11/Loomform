@@ -86,9 +86,18 @@ def run_job(ctx: AppContext, job_id: str, worker_id: str) -> str:
             def report(label: str, p: float) -> None:
                 _set(ctx, job_id, stage=label, progress=0.1 + 0.8 * p)
 
-            result = backend.run(req, RunContext(report=report, checkpoint=checkpoint))
+            def remember(key: str, value) -> None:
+                _mark_state(ctx, job_id, f"note:{key}", value)
+                state[f"note:{key}"] = value
+
+            result = backend.run(req, RunContext(report=report, checkpoint=checkpoint, remember=remember,
+                                                 recall=lambda key: state.get(f"note:{key}")))
             checkpoint()
+            for kind, (data, ctype) in result.extra_assets.items():
+                _store(ctx, job, kind, data, ctype, ctype.split("/")[-1].replace("gltf-binary", "glb"))
             aid = _store(ctx, job, "glb", result.glb, "model/gltf-binary", "glb")
+            _mark_state(ctx, job_id, "runtime", result.notes)
+            state["runtime"] = result.notes
             _mark_state(ctx, job_id, "glb_asset", aid)
             _set(ctx, job_id, gpu_seconds_used=result.gpu_seconds_used, progress=0.92)
             state["glb_asset"] = aid
@@ -100,11 +109,16 @@ def run_job(ctx: AppContext, job_id: str, worker_id: str) -> str:
                 glb = s.get(Asset, state["glb_asset"])
                 glb_sha, glb_size = glb.sha256, glb.size
                 in_sha = s.get(Asset, job.input_asset_id).sha256 if job.input_asset_id else None
+            runtime = state.get("runtime") or {}
+            used = runtime.get("components_used")
+            if used is not None:  # the passport lists what actually ran, not everything the backend could use
+                components = [c for c in components if c["id"] in used]
             passport = build_passport(
                 job_id=job.id, input_type=job.input_type, input_sha256=in_sha, prompt=job.prompt,
                 backend_id=prov.backend_id, backend_version=prov.backend_version, seed=job.seed,
                 settings={**prov.settings, **job.params}, components=components,
                 outputs={"glb_sha256": glb_sha, "glb_bytes": glb_size},
+                runtime=state.get("runtime") or {},
             )
             aid = _store(ctx, job, "passport", passport_bytes(passport), "application/json", "json")
             _mark_state(ctx, job_id, "passport_asset", aid)

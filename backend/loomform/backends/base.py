@@ -24,6 +24,10 @@ class JobRequest:
 class RunContext:
     report: Callable[[str, float], None]  # (stage label, progress 0..1)
     checkpoint: Callable[[], None]  # call between steps; raises JobCancelled
+    # Small notes that survive a crash or a stop. A backend that started remote work stores
+    # the remote id here, so a resumed job reconnects instead of paying for a second run.
+    remember: Callable[[str, object], None] = lambda key, value: None
+    recall: Callable[[str], object] = lambda key: None
 
 
 @dataclass
@@ -42,7 +46,8 @@ class Estimate:
 class RunResult:
     glb: bytes
     gpu_seconds_used: float
-    notes: dict = field(default_factory=dict)
+    notes: dict = field(default_factory=dict)  # goes into the licence passport under "runtime"
+    extra_assets: dict[str, tuple[bytes, str]] = field(default_factory=dict)  # kind -> (bytes, content type)
 
 
 @dataclass

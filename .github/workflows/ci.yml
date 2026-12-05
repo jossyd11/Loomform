@@ -11,12 +11,17 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install -e "backend[dev]" pyyaml
+      - run: pip install -e gpu_worker
       - run: python scripts/check_licenses.py
       - run: python -m loomform.cli check-licenses
         working-directory: backend
       - run: python -m pytest -q
         working-directory: backend
+      - run: python -m pytest -q
+        working-directory: gpu_worker
       - run: python ../scripts/smoke.py --spawn
+        working-directory: backend
+      - run: python ../scripts/acceptance_phase1.py --spawn-fake --make-images /tmp/imgs --max-faces 40000 --max-mb 5
         working-directory: backend
   frontend:
     runs-on: ubuntu-latest

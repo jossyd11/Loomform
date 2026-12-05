@@ -6,7 +6,11 @@ from .fake import FakeBackend
 def build_backends(settings: Settings) -> dict[str, Backend]:
     """Only backends named in LOOMFORM_ENABLED_BACKENDS are created.
     Future backends (pixal3d, trellis2, ...) register here, one line each."""
-    factories = {"fake": lambda: FakeBackend()}
+    def remote():
+        from .remote import RemoteMeshBackend  # imported lazily: it needs httpx and worker settings
+        return RemoteMeshBackend(settings)
+
+    factories = {"fake": lambda: FakeBackend(), "trellis2": remote}
     out: dict[str, Backend] = {}
     for bid in settings.backend_ids:
         if bid not in factories:

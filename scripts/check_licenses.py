@@ -12,7 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def py_names() -> set[str]:
-    text = (ROOT / "backend/pyproject.toml").read_text()
+    names = set()
+    for f in ("backend/pyproject.toml", "gpu_worker/pyproject.toml"):
+        if (ROOT / f).exists():
+            names |= _py_file(ROOT / f)
+    return names
+
+
+def _py_file(path: Path) -> set[str]:
+    text = path.read_text()
     names = set()
     for m in re.finditer(r'^\s*"([A-Za-z0-9_.\-]+)(?:\[[^\]]*\])?\s*[<>=!~].*?"', text, re.M):
         names.add(m.group(1).lower().replace("_", "-"))

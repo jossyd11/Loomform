@@ -56,3 +56,17 @@ describe("helpers", () => {
     expect(formatBytes(5 * 1048576)).toBe("5.0 MB");
   });
 });
+
+describe("backend choice", () => {
+  it("sends the chosen backend", async () => {
+    const fn = stubFetch(201, { id: "1" });
+    await api.createJob({ file: new File(["x"], "a.png"), backend: "trellis2" });
+    const [, init] = fn.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.body as FormData).get("backend")).toBe("trellis2");
+  });
+  it("treats every backend except fake as image only", async () => {
+    const { imageOnly } = await import("./api");
+    expect(imageOnly("trellis2")).toBe(true);
+    expect(imageOnly("fake")).toBe(false);
+  });
+});
