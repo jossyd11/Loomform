@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     max_glb_bytes: int = 150 * 1024 * 1024
     max_glb_faces: int = 2_000_000
 
+    # finishing tools (Phase 3 and 6). Empty = that feature is off.
+    blender_cmd: str = ""  # e.g. "blender --background --factory-startup --python"
+    blender_timeout_seconds: int = 900
+    ffmpeg_cmd: str = "ffmpeg"
+    ffmpeg_vcodec: str = "libx264"
+
     cors_origins: str = ""  # comma separated; empty = same origin only
 
     def __repr__(self) -> str:  # never print the worker token in logs or tracebacks

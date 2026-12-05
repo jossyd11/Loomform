@@ -95,7 +95,8 @@ def _minmax(buf: bytes, comps: int) -> tuple[list[float], list[float]]:
 
 def build_pbr_glb(positions: bytes, normals: bytes, uvs: bytes, indices: bytes,
                   base_color_png: bytes, metallic_roughness_png: bytes | None = None,
-                  extras: dict | None = None, double_sided: bool = False, generator: str = "Loomform") -> bytes:
+                  extras: dict | None = None, double_sided: bool = False, generator: str = "Loomform",
+                  base_color_mime: str = "image/png", metallic_roughness_mime: str = "image/png") -> bytes:
     """Write a single-mesh GLB with a metallic-roughness PBR material.
 
     positions, normals: little-endian float32 xyz triples. uvs: float32 uv pairs.
@@ -123,11 +124,11 @@ def build_pbr_glb(positions: bytes, normals: bytes, uvs: bytes, indices: bytes,
         blob += _pad(data, b"\x00")
     pbr = {"baseColorTexture": {"index": 0}, "metallicFactor": 1.0 if metallic_roughness_png else 0.0, "roughnessFactor": 1.0 if metallic_roughness_png else 0.8}
     textures = [{"source": 0, "sampler": 0}]
-    images = [{"bufferView": 4, "mimeType": "image/png"}]
+    images = [{"bufferView": 4, "mimeType": base_color_mime}]
     if metallic_roughness_png:
         pbr["metallicRoughnessTexture"] = {"index": 1}
         textures.append({"source": 1, "sampler": 0})
-        images.append({"bufferView": 5, "mimeType": "image/png"})
+        images.append({"bufferView": 5, "mimeType": metallic_roughness_mime})
     gltf = {
         "asset": {"version": "2.0", "generator": generator, "extras": extras or {}},
         "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": "loomform_mesh"}],
@@ -194,3 +195,35 @@ def validate_glb(glb: bytes, max_bytes: int, max_faces: int | None = None) -> di
     if max_faces and faces > max_faces:
         raise ValueError(f"GLB has {faces} faces, more than the allowed {max_faces}")
     return {"vertices": vertices, "faces": faces, "textures": len(doc.get("textures", []))}
+
+
+def build_plain_meshes_glb(meshes: list[tuple[str, bytes, bytes]], extras: dict | None = None,
+                           generator: str = "Loomform") -> bytes:
+    """A GLB with one untextured mesh node per entry, in the order given. Each entry is
+    (node name, float32 xyz bytes, uint32 triangle index bytes). Used for collision shapes."""
+    if not meshes:
+        raise ValueError("no meshes")
+    blob, views, accessors, nodes, mesh_defs = b"", [], [], [], []
+    for name, positions, indices in meshes:
+        n = len(positions) // 12
+        idx = array("I")
+        idx.frombytes(indices)
+        if len(positions) % 12 or not idx or len(indices) % 12 or max(idx) >= n:
+            raise ValueError(f"bad geometry for {name}")
+        pmin, pmax = _minmax(positions, 3)
+        iv = len(views)
+        for data, target in ((indices, 34963), (positions, 34962)):
+            views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
+            blob += _pad(data, b"\x00")
+        a = len(accessors)
+        accessors.append({"bufferView": iv, "componentType": 5125, "count": len(idx), "type": "SCALAR"})
+        accessors.append({"bufferView": iv + 1, "componentType": 5126, "count": n, "type": "VEC3", "min": pmin, "max": pmax})
+        mesh_defs.append({"name": name, "primitives": [{"attributes": {"POSITION": a + 1}, "indices": a, "mode": 4}]})
+        nodes.append({"name": name, "mesh": len(mesh_defs) - 1})
+    gltf = {"asset": {"version": "2.0", "generator": generator, "extras": extras or {}}, "scene": 0,
+            "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": mesh_defs,
+            "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors}
+    js = _pad(json.dumps(gltf, separators=(",", ":"), sort_keys=True).encode(), b" ")
+    total = 12 + 8 + len(js) + 8 + len(blob)
+    return (b"glTF" + struct.pack("<II", 2, total) + struct.pack("<I4s", len(js), b"JSON") + js
+            + struct.pack("<I4s", len(blob), b"BIN\x00") + blob)

@@ -28,6 +28,36 @@ components:
     status: verified
     source: this repository, gpu_worker/
 
+  - id: blender
+    kind: tool
+    name: Blender (headless, run as a separate program for cleaning, LODs, fracturing and rigging)
+    code_license: GPL-3.0-or-later
+    weights_license: none
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: "https://www.blender.org/about/license/"
+    notes: "Loomform starts Blender as its own process and exchanges files with it. Blender is not copied into Loomform or redistributed by it. Blender's licence page says scripts that use Blender's Python API must be shared under a GPL-compatible licence if they are published, so the scripts in backend/loomform/blender_scripts are marked GPL-3.0-or-later. The Blender manual says the GPL covers the application, not the artwork made with it. I could not open blender.org directly (HTTP 403) and read these statements as search-result excerpts, so read the page yourself before launch. If you ever ship a container image that contains Blender, the GPL obligations for that image apply."
+  - id: ffmpeg
+    kind: tool
+    name: FFmpeg (separate program, makes the MP4)
+    code_license: "LGPL-2.1+ or GPL-2.0+ depending on the build. The usual libx264 build is GPL."
+    weights_license: none
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: "https://ffmpeg.org/legal.html"
+    notes: "Run as a separate process on your own server; nothing is distributed. A container image with a GPL build of FFmpeg is a distribution if you give the image to others. H.264 is a patented format; encoder patent pools exist. Not legal advice: check before you distribute software that includes an H.264 encoder."
+  - id: loomform-finishing
+    kind: backend
+    name: Loomform finishing, props and parallax code (own code)
+    code_license: "Loomform project code (project licence not chosen yet, see PR notes)"
+    weights_license: none (no model weights)
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: this repository
+
   # ---- Python libraries (runtime) ----
   - {id: py-fastapi, packages: [fastapi], kind: library, name: FastAPI, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/fastapi/fastapi/blob/master/LICENSE"}
   - {id: py-uvicorn, packages: [uvicorn], kind: library, name: Uvicorn, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/encode/uvicorn/blob/master/LICENSE.md"}
@@ -38,10 +68,12 @@ components:
   - {id: py-python-multipart, packages: [python-multipart], kind: library, name: python-multipart, code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/Kludex/python-multipart/blob/master/LICENSE.txt"}
   - {id: py-pyyaml, packages: [pyyaml], kind: library, name: PyYAML, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/yaml/pyyaml/blob/main/LICENSE"}
   - {id: py-alembic, packages: [alembic], kind: library, name: Alembic (database migrations), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/sqlalchemy/alembic/blob/main/LICENSE", notes: "Pulls in Mako (MIT) and MarkupSafe (BSD-3-Clause)."}
-  - {id: py-numpy, packages: [numpy], kind: library, name: NumPy (GPU worker), code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/numpy/numpy/blob/main/LICENSE.txt"}
+  - {id: py-numpy, packages: [numpy], kind: library, name: NumPy, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/numpy/numpy/blob/main/LICENSE.txt"}
   - {id: py-huggingface-hub, packages: [huggingface_hub], kind: library, name: "huggingface_hub (GPU worker, weight download only)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/huggingface_hub/blob/main/LICENSE"}
   - {id: py-diffusers, packages: [], kind: library, name: "diffusers (GPU worker, Qwen-Image runner)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/diffusers/blob/main/LICENSE"}
   - {id: py-transformers, packages: [], kind: library, name: "transformers (GPU worker, depth runner)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/transformers/blob/main/LICENSE"}
+  - {id: py-scipy, packages: [scipy], kind: library, name: SciPy (convex hulls for colliders), code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/scipy/scipy/blob/main/LICENSE.txt"}
+  - {id: py-esprima, packages: [esprima], kind: library, name: esprima (reads generated JavaScript to check it; never runs it), code_license: BSD-2-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/Kronuz/esprima-python/blob/master/LICENSE"}
   # ---- Python libraries (optional extras) ----
   - {id: py-boto3, packages: [boto3], kind: library, name: boto3 (optional, S3 storage), code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/boto/boto3/blob/develop/LICENSE"}
   - {id: py-psycopg, packages: [psycopg], kind: library, name: "psycopg 3 (optional, Postgres driver)", code_license: LGPL-3.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/psycopg/psycopg/blob/master/LICENSE.txt", notes: "Used unmodified as a separately installed library. LGPL; do not vendor or modify it."}

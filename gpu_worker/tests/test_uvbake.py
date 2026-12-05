@@ -118,3 +118,36 @@ def test_performance_100k_faces_4k_atlas():
     elapsed = time.time() - t
     assert (fid >= 0).mean() > 0.99
     assert elapsed < 30, f"rasteriser too slow: {elapsed:.1f}s for {len(faces)} faces"
+
+
+from gpu_worker.uvbake import rasterize_zbuffer  # noqa: E402
+
+
+def test_zbuffer_nearer_triangle_wins_regardless_of_index_order():
+    # two overlapping triangles at different depths: the nearer one must show, whichever comes first
+    xy = np.array([[0, 0], [20, 0], [0, 20]] * 2, dtype=float)
+    for far_first in (True, False):
+        z = np.array([5, 5, 5, 1, 1, 1], dtype=float) if far_first else np.array([1, 1, 1, 5, 5, 5], dtype=float)
+        fid, bary, depth = rasterize_zbuffer(xy, z, np.array([[0, 1, 2], [3, 4, 5]]), 24, 24)
+        near = 1 if far_first else 0
+        assert (fid[fid >= 0] == near).all() and np.allclose(depth[fid >= 0], 1.0)
+    assert np.isinf(depth[23, 23]) and fid[23, 23] == -1
+
+
+def test_zbuffer_interpolates_depth_across_a_slanted_triangle():
+    xy = np.array([[0, 0], [32, 0], [0, 32]], dtype=float)
+    z = np.array([0.0, 32.0, 0.0])  # depth equals x
+    fid, bary, depth = rasterize_zbuffer(xy, z, np.array([[0, 1, 2]]), 32, 32)
+    cols = np.arange(32) + 0.5
+    assert np.allclose(depth[2, 2:20], cols[2:20], atol=1e-3)
+
+
+def test_zbuffer_is_deterministic_with_many_overlapping_triangles():
+    rng = np.random.default_rng(7)
+    n = 300
+    xy = rng.random((n * 3, 2)) * 60
+    z = np.repeat(rng.random(n) * 10, 3) + rng.random(n * 3) * 0.01
+    faces = np.arange(n * 3).reshape(n, 3)
+    a = rasterize_zbuffer(xy, z, faces, 64, 64)
+    b = rasterize_zbuffer(xy, z, faces[::-1].copy(), 64, 64)  # same triangles, opposite order
+    assert np.allclose(a[2][np.isfinite(a[2])], b[2][np.isfinite(b[2])], atol=1e-3)  # same depth image
