@@ -1,0 +1,47 @@
+# Licence register for every model and library Loomform uses.
+# Rules (see .kiro/steering/project.md):
+#   - Add an entry BEFORE adding the dependency or model.
+#   - status "verified" means someone read the licence text at `source`.
+#   - Unknown or unclear licence: leave the item out and tell the project owner.
+#   - Backends may only use components that are listed here with status "verified".
+# Last reviewed: 2026-12-05. This is a record of what was read, not legal advice.
+
+components:
+  # ---- Loomform's own backends ----
+  - id: loomform-fake-backend
+    kind: backend
+    name: Loomform fake backend (test double)
+    code_license: "Loomform project code (project licence not chosen yet, see PR notes)"
+    weights_license: none (no model weights)
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: this repository
+
+  # ---- Python libraries (runtime) ----
+  - {id: py-fastapi, packages: [fastapi], kind: library, name: FastAPI, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/fastapi/fastapi/blob/master/LICENSE"}
+  - {id: py-uvicorn, packages: [uvicorn], kind: library, name: Uvicorn, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/encode/uvicorn/blob/master/LICENSE.md"}
+  - {id: py-sqlalchemy, packages: [sqlalchemy], kind: library, name: SQLAlchemy, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/sqlalchemy/sqlalchemy/blob/main/LICENSE"}
+  - {id: py-pydantic, packages: [pydantic], kind: library, name: Pydantic, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/pydantic/pydantic/blob/main/LICENSE"}
+  - {id: py-pydantic-settings, packages: [pydantic-settings], kind: library, name: pydantic-settings, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/pydantic/pydantic-settings/blob/main/LICENSE"}
+  - {id: py-pillow, packages: [pillow], kind: library, name: Pillow, code_license: MIT-CMU (HPND), weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/python-pillow/Pillow/blob/main/LICENSE"}
+  - {id: py-python-multipart, packages: [python-multipart], kind: library, name: python-multipart, code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/Kludex/python-multipart/blob/master/LICENSE.txt"}
+  - {id: py-pyyaml, packages: [pyyaml], kind: library, name: PyYAML, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/yaml/pyyaml/blob/main/LICENSE"}
+  # ---- Python libraries (optional extras) ----
+  - {id: py-boto3, packages: [boto3], kind: library, name: boto3 (optional, S3 storage), code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/boto/boto3/blob/develop/LICENSE"}
+  - {id: py-psycopg, packages: [psycopg], kind: library, name: "psycopg 3 (optional, Postgres driver)", code_license: LGPL-3.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/psycopg/psycopg/blob/master/LICENSE.txt", notes: "Used unmodified as a separately installed library. LGPL; do not vendor or modify it."}
+  # ---- Python libraries (development only) ----
+  - {id: py-pytest, packages: [pytest], kind: dev-library, name: pytest, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/pytest-dev/pytest/blob/main/LICENSE"}
+  - {id: py-httpx, packages: [httpx], kind: dev-library, name: httpx, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/encode/httpx/blob/master/LICENSE.md"}
+
+  # ---- JavaScript libraries ----
+  - {id: js-react, packages: [react, react-dom, "@types/react", "@types/react-dom"], kind: library, name: React and React DOM, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/facebook/react/blob/main/LICENSE"}
+  - {id: js-three, packages: [three, "@types/three"], kind: library, name: three.js, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/mrdoob/three.js/blob/dev/LICENSE"}
+  - {id: js-vite, packages: [vite, "@vitejs/plugin-react"], kind: dev-library, name: Vite and @vitejs/plugin-react, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/vitejs/vite/blob/main/LICENSE"}
+  - {id: js-typescript, packages: [typescript], kind: dev-library, name: TypeScript, code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/microsoft/TypeScript/blob/main/LICENSE.txt"}
+  - {id: js-vitest, packages: [vitest], kind: dev-library, name: Vitest, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/vitest-dev/vitest/blob/main/LICENSE"}
+  - {id: js-jsdom, packages: [jsdom], kind: dev-library, name: jsdom (test environment), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/jsdom/jsdom/blob/main/LICENSE.txt"}
+
+# Models are added in Phase 1 and later, one at a time, after the licence has been read.
+# Nothing here is a model yet. Candidates waiting for review are tracked in docs/specs/ and DECISIONS.md.
+models: []
