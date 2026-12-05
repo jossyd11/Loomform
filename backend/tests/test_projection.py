@@ -123,3 +123,31 @@ def test_view_with_only_one_face_visible_asks_for_a_back_view():
     rgb, mask = photo(cam, p, f, uv, truth)
     proj = project_source(p, f, uv, np.full_like(truth, 128), cam, rgb, mask)
     assert proj.summary["seen_fraction"] < 0.55 and proj.summary["needs_back_view"] is True
+
+
+def test_dense_meshes_are_fitted_by_vertex_splatting_with_the_same_answer():
+    # a 60k-face box-like blob: dense enough to take the fast path
+    import loomform.projection as pj
+    p, f, uv, tex = make_box()
+    # subdivide every triangle 3 times by repeated midpoints so the face count passes DENSE_FACES
+    def subdivide(p, f, uv):
+        for _ in range(5):
+            a, b, c = p[f[:, 0]], p[f[:, 1]], p[f[:, 2]]
+            ua, ub, uc = uv[f[:, 0]], uv[f[:, 1]], uv[f[:, 2]]
+            m = np.concatenate([(a + b) / 2, (b + c) / 2, (c + a) / 2])
+            um = np.concatenate([(ua + ub) / 2, (ub + uc) / 2, (uc + ua) / 2])
+            n = len(f)
+            base = len(p)
+            ab, bc, ca = base + np.arange(n), base + n + np.arange(n), base + 2 * n + np.arange(n)
+            p = np.concatenate([p, m]).astype(np.float32)
+            uv = np.concatenate([uv, um]).astype(np.float32)
+            f = np.concatenate([np.stack([f[:, 0], ab, ca], 1), np.stack([ab, f[:, 1], bc], 1),
+                                np.stack([ca, bc, f[:, 2]], 1), np.stack([ab, bc, ca], 1)])
+        return p, f, uv
+    dp, df, duv = subdivide(p, f, uv)
+    assert len(df) > pj.DENSE_FACES
+    rgb, mask = photo(TRUE, p, f, uv, tex)
+    dense = fit_camera(dp, df, mask)
+    exact = fit_camera(p, f, mask)  # the same shape with few faces: drawn as real triangles
+    assert dense.ok and dense.iou > 0.8
+    assert abs(dense.iou - exact.iou) < 0.06, (dense.iou, exact.iou)  # the shortcut costs almost nothing

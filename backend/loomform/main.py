@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .api import admin, auth, code, finish, jobs, tokens
+from .api import admin, auth, code, finish, jobs, parallax, tokens
 from .config import Settings, get_settings
 from .context import AppContext, build_context
 
@@ -61,6 +61,7 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
     app.include_router(jobs.router)
     app.include_router(finish.router)
     app.include_router(code.router)
+    app.include_router(parallax.router)
     app.include_router(tokens.router)
     app.include_router(admin.router)
     return app

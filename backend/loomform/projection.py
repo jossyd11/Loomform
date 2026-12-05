@@ -76,10 +76,28 @@ def _grid_projection(p: np.ndarray, yaw: float, pitch: float):
     return np.stack([gx, gy], 1), d, (s, (x.max() + x.min()) / 2, (y.max() + y.min()) / 2)
 
 
+DENSE_FACES = 6000  # above this, triangles are tiny and drawing every vertex as a dot is enough
+
+
+def _shift_or(m: np.ndarray) -> np.ndarray:
+    padded = np.pad(m, 1)
+    return m | padded[:-2, 1:-1] | padded[2:, 1:-1] | padded[1:-1, :-2] | padded[1:-1, 2:]
+
+
 def _silhouette(p: np.ndarray, faces: np.ndarray, yaw: float, pitch: float) -> np.ndarray:
     gxy, _, _ = _grid_projection(p, yaw, pitch)
+    if len(faces) > DENSE_FACES:
+        m = np.zeros((GRID, GRID), dtype=bool)
+        m[np.clip(gxy[:, 1].astype(int), 0, GRID - 1), np.clip(gxy[:, 0].astype(int), 0, GRID - 1)] = True
+        closed = _shift_or(m)  # close pinholes between dots: grow by a pixel, then shrink by a pixel
+        return _erode_once(closed)
     fid, _ = rasterize_uv(gxy / GRID, faces, GRID)
     return fid >= 0
+
+
+def _erode_once(m: np.ndarray) -> np.ndarray:
+    padded = np.pad(m, 1)
+    return m & padded[:-2, 1:-1] & padded[2:, 1:-1] & padded[1:-1, :-2] & padded[1:-1, 2:]
 
 
 def _iou(a: np.ndarray, b: np.ndarray) -> float:
