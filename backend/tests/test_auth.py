@@ -96,3 +96,15 @@ def test_prod_requires_secure_cookie(tmp_path):
     s = Settings(env="prod", cookie_secure=False, database_url=f"sqlite:///{tmp_path}/p.db", data_dir=tmp_path, _env_file=None)
     with pytest.raises(RuntimeError, match="COOKIE_SECURE"):
         build_context(s)
+
+
+def test_login_throttle_uses_the_real_visitor_address_behind_a_proxy(app, ctx, user, settings):
+    settings.client_ip_header = "X-NF-Client-Connection-IP"
+    attacker = {"X-NF-Client-Connection-IP": "203.0.113.9"}
+    c = make_client(app)
+    for _ in range(5):
+        c.post("/api/auth/login", json={"email": "nobody@example.com", "password": "wrong-wrong-wrong"}, headers=attacker)
+    assert c.post("/api/auth/login", json={"email": "other@example.com", "password": "x" * 12}, headers=attacker).status_code == 429
+    # a different visitor behind the same proxy is not locked out
+    ok = c.post("/api/auth/login", json={"email": "user@example.com", "password": "a-long-password"}, headers={"X-NF-Client-Connection-IP": "198.51.100.7"})
+    assert ok.status_code == 200

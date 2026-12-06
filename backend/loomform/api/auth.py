@@ -86,7 +86,8 @@ def register(body: RegisterBody, response: Response, ctx: AppContext = Depends(g
 
 @router.post("/login")
 def login(body: Credentials, request: Request, response: Response, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db)):
-    ip = request.client.host if request.client else "?"
+    header = ctx.settings.client_ip_header.strip().lower()
+    ip = (request.headers.get(header, "").split(",")[0].strip() if header else "") or (request.client.host if request.client else "?")
     keys = [f"email:{body.email}", f"ip:{ip}"]
     if any(ctx.throttle.blocked(k) for k in keys):
         raise HTTPException(429, "Too many failed attempts. Try again later.")

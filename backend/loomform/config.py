@@ -91,6 +91,11 @@ class Settings(BaseSettings):
 
     static_dir: str = ""  # a built web app (frontend/dist) to serve from this process; empty = serve the API only
 
+    # Behind a proxy such as Netlify every request comes from the proxy's address. Name the header that carries the real
+    # visitor address (Netlify: x-nf-client-connection-ip) so the login throttle does not lump everyone together.
+    # Only set it if the API cannot be reached except through that proxy, because a caller could forge the header.
+    client_ip_header: str = ""
+
     cors_origins: str = ""  # comma separated; empty = same origin only
 
     def __repr__(self) -> str:  # never print the worker token in logs or tracebacks

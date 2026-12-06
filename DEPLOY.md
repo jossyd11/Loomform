@@ -54,6 +54,30 @@ TRELLIS.2 asks for 24 GB or more of GPU memory, and Pixal3D builds on it (it als
 ### What a month could cost (arithmetic, not a quote)
 The default per-user cap is 600 GPU seconds a day. At the RunPod 24 GB serverless rate that is at most 600 × $0.00019 = $0.114 a day, about $3.40 a month for a user who hits the cap every day. Ten such users cost about $34. Add a VPS ($5 to $20) and storage (under $1), and the ceiling for 10 users is roughly **$40 to $55 a month**, under the $100 assumed in `DECISIONS.md`. Real use will be lower. GPU time per job is unknown until Phase 1 measures it.
 
+## Netlify for the web app (the plan)
+**Netlify can host the web app. It cannot run the rest.** Loomform's API, job queue, database, workers, Blender and FFmpeg need a server that stays on; Netlify hosts static files and short functions. So the setup is two parts, and you need both for the whole experience:
+
+| Part | Where | Cost |
+| --- | --- | --- |
+| Web app (`frontend/`) | Netlify | Free tier is enough to start (check Netlify's current limits) |
+| API, worker, database, files | One small server (section 2 above), or a Render/Fly app | About $5 to $25 a month, see the table above |
+| GPU workers | Later, per section 3 | Pay per second |
+
+How the two connect: Netlify forwards everything under `/api` to your API (a proxy rewrite). The browser only ever talks to your Netlify address, so sign-in cookies stay first-party and no CORS setup is needed. `netlify.toml` and `scripts/netlify_redirects.mjs` already do this and also set the page and code-preview security headers.
+
+Steps (nothing here has been done for you: no Netlify account was touched and nothing was deployed):
+1. **Put the API somewhere first.** Follow section 2 on a small server with HTTPS (say `https://api.example.com`). In its `.env` also set `LOOMFORM_COOKIE_SECURE=true` and, so the login throttle sees real visitors and not Netlify's address, `LOOMFORM_CLIENT_IP_HEADER=x-nf-client-connection-ip` (I believe that is the header name Netlify adds; check Netlify's docs, and only set it if people cannot reach the API except through Netlify). Run `docker compose up -d` without the `web` service if you do not want nginx (`docker compose up -d db migrate api worker`).
+2. Make your admin: `docker compose exec -e LOOMFORM_ADMIN_PASSWORD='long-password' api python -m loomform.cli create-admin you@example.com`.
+3. In Netlify choose **Add new site > Import from Git**, pick this repository and the branch you merged. It reads `netlify.toml`, so leave build settings alone.
+4. In **Site configuration > Environment variables** add `LOOMFORM_API_ORIGIN` = `https://api.example.com` (https, no path). The build stops with a clear message if it is missing or not https.
+5. Deploy. Open the Netlify address, sign in, and make a model.
+
+Things to know:
+- Netlify gives proxied requests 26 seconds to answer ([docs](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/)). Every Loomform call is short (jobs run in the background and the page polls), so this should not bite. I did not find a documented size limit for uploads and downloads through the proxy, and have not tested it: try a 10 MB picture and a large GLB after the first deploy.
+- The API is still reachable directly at its own address. That is fine (it has its own sign-in and limits), but do not treat the Netlify address as a firewall.
+- The 3D viewer, the code-preview frame and the live parallax preview need WebGL in the visitor's browser. They have never been seen drawing in my tests (the test browser had none): check them first.
+- The first real check of this setup is yours. I could not run Netlify here.
+
 ### Turning on finishing, breakable props and video (CPU only)
 These steps run on the API server's CPU, not on a GPU.
 1. Build the backend image with the tools: set `WITH_TOOLS=1` in `.env`, then `docker compose build`. That adds FFmpeg and Blender (as the `bpy` Python module, 4.2 LTS, about 300 MB). Both are GPL programs; see `licenses.yaml` before you give that image to anyone.

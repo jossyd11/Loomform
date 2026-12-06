@@ -37,6 +37,7 @@ services:
         LOOMFORM_DEPTH_WORKER_TOKEN: ${LOOMFORM_DEPTH_WORKER_TOKEN:-}
         # Finishing, props and video need the tools image: docker compose build --build-arg WITH_TOOLS=1
         LOOMFORM_BLENDER_CMD: ${LOOMFORM_BLENDER_CMD:-}
+        LOOMFORM_CLIENT_IP_HEADER: ${LOOMFORM_CLIENT_IP_HEADER:-}
       volumes: [objects:/data]
     command: ["python", "-m", "loomform.cli", "migrate"]
     restart: "no"
