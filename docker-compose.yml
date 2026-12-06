@@ -11,26 +11,49 @@ services:
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck: {test: ["CMD-SHELL", "pg_isready -U loomform"], interval: 5s, retries: 10}
 
-  api: &app
-    build: {context: ., dockerfile: backend/Dockerfile}
-    environment: &env
-      LOOMFORM_ENV: prod
-      LOOMFORM_COOKIE_SECURE: "true"
-      LOOMFORM_DATABASE_URL: postgresql+psycopg://loomform:${POSTGRES_PASSWORD}@db:5432/loomform
-      LOOMFORM_STORAGE_BACKEND: ${LOOMFORM_STORAGE_BACKEND:-local}
-      LOOMFORM_S3_BUCKET: ${LOOMFORM_S3_BUCKET:-}
-      LOOMFORM_S3_ENDPOINT_URL: ${LOOMFORM_S3_ENDPOINT_URL:-}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      LOOMFORM_ENABLED_BACKENDS: ${LOOMFORM_ENABLED_BACKENDS:-fake}
-      LOOMFORM_GPU_STOP: ${LOOMFORM_GPU_STOP:-false}
-    volumes: [objects:/data]
+  migrate:
+    <<: &app
+      image: loomform-backend:local
+      build: {context: ., dockerfile: backend/Dockerfile, args: {WITH_TOOLS: "${WITH_TOOLS:-0}"}}
+      environment: &env
+        LOOMFORM_ENV: prod
+        LOOMFORM_COOKIE_SECURE: "true"
+        LOOMFORM_DATABASE_URL: postgresql+psycopg://loomform:${POSTGRES_PASSWORD}@db:5432/loomform
+        LOOMFORM_STORAGE_BACKEND: ${LOOMFORM_STORAGE_BACKEND:-local}
+        LOOMFORM_S3_BUCKET: ${LOOMFORM_S3_BUCKET:-}
+        LOOMFORM_S3_ENDPOINT_URL: ${LOOMFORM_S3_ENDPOINT_URL:-}
+        AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+        AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+        LOOMFORM_ENABLED_BACKENDS: ${LOOMFORM_ENABLED_BACKENDS:-fake}
+        LOOMFORM_GPU_STOP: ${LOOMFORM_GPU_STOP:-false}
+        LOOMFORM_GPU_WORKER_URL: ${LOOMFORM_GPU_WORKER_URL:-}
+        LOOMFORM_GPU_WORKER_TOKEN: ${LOOMFORM_GPU_WORKER_TOKEN:-}
+        LOOMFORM_ENABLED_CONCEPT_BACKENDS: ${LOOMFORM_ENABLED_CONCEPT_BACKENDS:-fake}
+        LOOMFORM_DEFAULT_CONCEPT_BACKEND: ${LOOMFORM_DEFAULT_CONCEPT_BACKEND:-fake}
+        LOOMFORM_CONCEPT_WORKER_URL: ${LOOMFORM_CONCEPT_WORKER_URL:-}
+        LOOMFORM_CONCEPT_WORKER_TOKEN: ${LOOMFORM_CONCEPT_WORKER_TOKEN:-}
+        LOOMFORM_ENABLED_DEPTH_BACKENDS: ${LOOMFORM_ENABLED_DEPTH_BACKENDS:-heuristic}
+        LOOMFORM_DEPTH_WORKER_URL: ${LOOMFORM_DEPTH_WORKER_URL:-}
+        LOOMFORM_DEPTH_WORKER_TOKEN: ${LOOMFORM_DEPTH_WORKER_TOKEN:-}
+        # Finishing, props and video need the tools image: docker compose build --build-arg WITH_TOOLS=1
+        LOOMFORM_BLENDER_CMD: ${LOOMFORM_BLENDER_CMD:-}
+        LOOMFORM_CLIENT_IP_HEADER: ${LOOMFORM_CLIENT_IP_HEADER:-}
+      volumes: [objects:/data]
+    command: ["python", "-m", "loomform.cli", "migrate"]
+    restart: "no"
     depends_on: {db: {condition: service_healthy}}
+
+  api:
+    <<: *app
+    command: ["uvicorn", "loomform.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    depends_on: {migrate: {condition: service_completed_successfully}}
     restart: unless-stopped
 
   worker:
     <<: *app
     command: ["python", "-m", "loomform.jobs.worker"]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    restart: unless-stopped
 
   web:
     build: {context: ., dockerfile: frontend/Dockerfile}

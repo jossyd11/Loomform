@@ -1,13 +1,12 @@
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 import pytest
 from sqlalchemy import select
 
-from conftest import jpeg_bytes, make_client, png_bytes, signup
-from loomform.backends.base import Backend, BackendStatus, Estimate, Provenance, RunResult
+from conftest import jpeg_bytes, png_bytes, signup
+from loomform.backends.base import Backend, BackendStatus, Estimate, Provenance
 from loomform.glb import read_glb_json
-from loomform.jobs.pipeline import run_job
 from loomform.jobs.worker import run_once
 from loomform.models import Asset, Job
 
@@ -68,7 +67,7 @@ def test_same_seed_same_glb(ctx, user):
         ids.append(asset_of(user.get(f"/api/jobs/{j['id']}").json(), "glb")["id"])
     a, b = (user.get(f"/api/assets/{i}").content for i in ids)
     import re
-    strip = lambda x: re.sub(rb'"passport_id":"[0-9a-f]+"', b"", x)  # noqa: E731
+    strip = lambda x: re.sub(rb'"passport_id":"[0-9a-f]+"', b"", x)
     assert strip(a) == strip(b)
 
 
@@ -271,14 +270,14 @@ def test_stale_running_job_is_requeued_then_fails_after_max_attempts(ctx, user, 
     with ctx.db.session() as s:
         job = s.get(Job, j["id"])
         job.status, job.attempts = "running", 1
-        job.locked_at = datetime.now(timezone.utc) - timedelta(seconds=10_000)
+        job.locked_at = datetime.now(UTC) - timedelta(seconds=10_000)
     assert run_once(ctx) == j["id"]  # requeued, then claimed and completed
     assert user.get(f"/api/jobs/{j['id']}").json()["status"] == "succeeded"
     j2 = submit_text(user).json()
     with ctx.db.session() as s:
         job = s.get(Job, j2["id"])
         job.status, job.attempts = "running", settings.max_attempts
-        job.locked_at = datetime.now(timezone.utc) - timedelta(seconds=10_000)
+        job.locked_at = datetime.now(UTC) - timedelta(seconds=10_000)
     run_once(ctx)
     assert user.get(f"/api/jobs/{j2['id']}").json()["status"] == "failed"
 
@@ -309,6 +308,7 @@ def test_finished_stages_are_not_repeated(ctx, user):
 
 class UnlistedBackend(Backend):
     id, version, components = "unlisted", "1", ["some-model-nobody-reviewed"]
+    accepts_text = True
     def check(self): return BackendStatus(True)
     def estimate(self, req): return Estimate(1)
     def run(self, req, ctx): raise AssertionError("must never run")

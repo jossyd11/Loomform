@@ -18,6 +18,46 @@ components:
     status: verified
     source: this repository
 
+  - id: loomform-gpu-worker
+    kind: backend
+    name: Loomform GPU worker, baking and export code (own code, no nvdiffrast)
+    code_license: "Loomform project code (project licence not chosen yet, see PR notes)"
+    weights_license: none (no model weights)
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: this repository, gpu_worker/
+
+  - id: blender
+    kind: tool
+    name: Blender (headless, run as a separate program for cleaning, LODs, fracturing and rigging)
+    code_license: GPL-3.0-or-later
+    weights_license: none
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: "https://www.blender.org/about/license/"
+    notes: "Loomform starts Blender as its own process and exchanges files with it. Blender is not copied into Loomform or redistributed by it. Blender's licence page says scripts that use Blender's Python API must be shared under a GPL-compatible licence if they are published, so the scripts in backend/loomform/blender_scripts are marked GPL-3.0-or-later. The Blender manual says the GPL covers the application, not the artwork made with it. I could not open blender.org directly (HTTP 403) and read these statements as search-result excerpts, so read the page yourself before launch. If you ever ship a container image that contains Blender, the GPL obligations for that image apply."
+  - id: ffmpeg
+    kind: tool
+    name: FFmpeg (separate program, makes the MP4)
+    code_license: "LGPL-2.1+ or GPL-2.0+ depending on the build. The usual libx264 build is GPL."
+    weights_license: none
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: "https://ffmpeg.org/legal.html"
+    notes: "Run as a separate process on your own server; nothing is distributed. A container image with a GPL build of FFmpeg is a distribution if you give the image to others. H.264 is a patented format; encoder patent pools exist. Not legal advice: check before you distribute software that includes an H.264 encoder."
+  - id: loomform-finishing
+    kind: backend
+    name: Loomform finishing, props and parallax code (own code)
+    code_license: "Loomform project code (project licence not chosen yet, see PR notes)"
+    weights_license: none (no model weights)
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: this repository
+
   # ---- Python libraries (runtime) ----
   - {id: py-fastapi, packages: [fastapi], kind: library, name: FastAPI, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/fastapi/fastapi/blob/master/LICENSE"}
   - {id: py-uvicorn, packages: [uvicorn], kind: library, name: Uvicorn, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/encode/uvicorn/blob/master/LICENSE.md"}
@@ -27,12 +67,24 @@ components:
   - {id: py-pillow, packages: [pillow], kind: library, name: Pillow, code_license: MIT-CMU (HPND), weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/python-pillow/Pillow/blob/main/LICENSE"}
   - {id: py-python-multipart, packages: [python-multipart], kind: library, name: python-multipart, code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/Kludex/python-multipart/blob/master/LICENSE.txt"}
   - {id: py-pyyaml, packages: [pyyaml], kind: library, name: PyYAML, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/yaml/pyyaml/blob/main/LICENSE"}
+  - {id: py-alembic, packages: [alembic], kind: library, name: Alembic (database migrations), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/sqlalchemy/alembic/blob/main/LICENSE", notes: "Pulls in Mako (MIT) and MarkupSafe (BSD-3-Clause)."}
+  - {id: py-numpy, packages: [numpy], kind: library, name: NumPy, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/numpy/numpy/blob/main/LICENSE.txt"}
+  - {id: py-huggingface-hub, packages: [huggingface_hub], kind: library, name: "huggingface_hub (GPU worker, weight download only)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/huggingface_hub/blob/main/LICENSE"}
+  - {id: py-diffusers, packages: [], kind: library, name: "diffusers (GPU worker, Qwen-Image runner)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/diffusers/blob/main/LICENSE"}
+  - {id: py-transformers, packages: [], kind: library, name: "transformers (GPU worker, depth runner)", code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/huggingface/transformers/blob/main/LICENSE"}
+  - {id: py-scipy, packages: [scipy], kind: library, name: SciPy (convex hulls for colliders), code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/scipy/scipy/blob/main/LICENSE.txt"}
+  - {id: py-esprima, packages: [esprima], kind: library, name: esprima (reads generated JavaScript to check it; never runs it), code_license: BSD-2-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/Kronuz/esprima-python/blob/master/LICENSE"}
+  - {id: py-mcp, packages: [mcp], kind: library, name: MCP Python SDK (the MCP server), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/modelcontextprotocol/python-sdk/blob/main/LICENSE"}
   # ---- Python libraries (optional extras) ----
   - {id: py-boto3, packages: [boto3], kind: library, name: boto3 (optional, S3 storage), code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/boto/boto3/blob/develop/LICENSE"}
   - {id: py-psycopg, packages: [psycopg], kind: library, name: "psycopg 3 (optional, Postgres driver)", code_license: LGPL-3.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/psycopg/psycopg/blob/master/LICENSE.txt", notes: "Used unmodified as a separately installed library. LGPL; do not vendor or modify it."}
   # ---- Python libraries (development only) ----
+  - {id: py-ruff, packages: [ruff], kind: dev-library, name: Ruff (lint), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/astral-sh/ruff/blob/main/LICENSE"}
+  - {id: py-selenium, packages: [selenium], kind: dev-library, name: Selenium (browser test script), code_license: Apache-2.0, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/SeleniumHQ/selenium/blob/trunk/LICENSE"}
   - {id: py-pytest, packages: [pytest], kind: dev-library, name: pytest, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/pytest-dev/pytest/blob/main/LICENSE"}
-  - {id: py-httpx, packages: [httpx], kind: dev-library, name: httpx, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/encode/httpx/blob/master/LICENSE.md"}
+  - {id: py-httpx, packages: [httpx], kind: library, name: httpx, code_license: BSD-3-Clause, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/encode/httpx/blob/master/LICENSE.md"}
+
+  - {id: py-trimesh, packages: [trimesh], kind: dev-library, name: trimesh (used only in tests to check GLB files), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/mikedh/trimesh/blob/main/LICENSE.md"}
 
   # ---- JavaScript libraries ----
   - {id: js-react, packages: [react, react-dom, "@types/react", "@types/react-dom"], kind: library, name: React and React DOM, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/facebook/react/blob/main/LICENSE"}
@@ -42,6 +94,148 @@ components:
   - {id: js-vitest, packages: [vitest], kind: dev-library, name: Vitest, code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/vitest-dev/vitest/blob/main/LICENSE"}
   - {id: js-jsdom, packages: [jsdom], kind: dev-library, name: jsdom (test environment), code_license: MIT, weights_license: none, region_limits: none, commercial_use: true, status: verified, source: "https://github.com/jsdom/jsdom/blob/main/LICENSE.txt"}
 
-# Models are added in Phase 1 and later, one at a time, after the licence has been read.
-# Nothing here is a model yet. Candidates waiting for review are tracked in docs/specs/ and DECISIONS.md.
-models: []
+models:
+  # Everything below was read on 2026-12-05 (Phase 1). "pinned" is the exact revision to download.
+  - id: qwen-image-weights
+    kind: model-weights
+    name: Qwen-Image (Alibaba Qwen), text-to-image for concept pictures
+    code_license: Apache-2.0
+    weights_license: Apache-2.0 (LICENSE file in the repo and the model card; not gated)
+    region_limits: none stated
+    commercial_use: true
+    status: verified
+    source: "https://huggingface.co/Qwen/Qwen-Image"
+    pinned: "Qwen/Qwen-Image @ 75e0b4be04f60ec59a75f475837eced720f823b6"
+    download_bytes: 57699249390
+    notes: "20B parameters. The transformer alone is about 41 GB in bf16, so expect to need a 48 GB GPU or CPU offload. Not measured. Outputs are not moderated by the model; Loomform relies on invite-only access."
+  - id: depth-anything-v2-small
+    kind: model-weights
+    name: Depth Anything V2 Small (HKU / TikTok), relative depth
+    code_license: Apache-2.0
+    weights_license: Apache-2.0 (model card). Only the Small model is Apache; Base, Large and Giant are CC-BY-NC and must not be used.
+    region_limits: none stated
+    commercial_use: true
+    status: verified
+    source: "https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf"
+    pinned: "depth-anything/Depth-Anything-V2-Small-hf @ 5426e4f0f36572d16453bbda7a8389317b1bef99"
+    download_bytes: 99173660
+  - id: trellis2-code
+    packages: [trellis2]
+    kind: model-code
+    name: TRELLIS.2 inference code (Microsoft)
+    code_license: MIT
+    weights_license: see trellis2-4b-weights
+    region_limits: none stated
+    commercial_use: true
+    status: verified
+    source: "https://github.com/microsoft/TRELLIS.2/blob/main/LICENSE"
+    pinned: "github.com/microsoft/TRELLIS.2 @ 75fbf0183001ed9876c8dbb35de6b68552ee08bd (2026-06-05)"
+    notes: "Only the image-to-3D pipeline is used. The renderers, the texturing pipeline and o_voxel.postprocess.to_glb import nvdiffrast and are NOT used (see nvdiffrast below)."
+  - id: trellis2-4b-weights
+    kind: model-weights
+    name: TRELLIS.2-4B (Microsoft)
+    code_license: MIT
+    weights_license: MIT (model card and repo, not gated)
+    region_limits: none stated
+    commercial_use: true
+    status: verified
+    source: "https://huggingface.co/microsoft/TRELLIS.2-4B"
+    pinned: "microsoft/TRELLIS.2-4B @ af44b45f2e35a493886929c6d786e563ec68364d"
+    download_bytes: 14819870530
+    notes: "Only the 7 inference checkpoints are needed (the two encoders are for training and are skipped)."
+  - id: trellis-image-large-ss-decoder
+    kind: model-weights
+    name: TRELLIS-image-large, sparse-structure decoder only (Microsoft)
+    code_license: MIT
+    weights_license: MIT (model card, not gated)
+    region_limits: none stated
+    commercial_use: true
+    status: verified
+    source: "https://huggingface.co/microsoft/TRELLIS-image-large"
+    pinned: "microsoft/TRELLIS-image-large @ 25e0d31ffbebe4b5a97464dd851910efc3002d96, file ckpts/ss_dec_conv3d_16l8_fp16"
+    download_bytes: 147591972
+    notes: "TRELLIS.2 loads this one file from the older TRELLIS repo."
+  - id: dinov3-vitl16
+    kind: model-weights
+    name: DINOv3 ViT-L/16 (Meta), image encoder used by TRELLIS.2
+    code_license: DINOv3 License (Meta custom licence)
+    weights_license: DINOv3 License (Meta custom licence), model card says "other"
+    region_limits: "No region block in the licence text. Hugging Face access is gated: each account must request access and wait for approval. Use must comply with trade controls (sanctions, export rules) and must not be for military, nuclear or weapons end uses."
+    commercial_use: true
+    status: verified
+    source: "https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md"
+    pinned: "facebook/dinov3-vitl16-pretrain-lvd1689m (revision recorded at download time; the repo is gated so it could not be read in advance)"
+    download_bytes: 1212559808
+    notes: "Grants use, copying, modification and distribution. Redistribution must include the licence text. Licence ends if you sue Meta over the materials, and you indemnify Meta for third-party claims arising from your use. Licence may be updated by Meta. Read it yourself before launch."
+  - id: birefnet
+    packages: []
+    kind: model
+    name: BiRefNet background removal (ZhengPeng7)
+    code_license: MIT
+    weights_license: MIT (model card, not gated)
+    region_limits: none stated
+    commercial_use: true
+    status: verified
+    source: "https://huggingface.co/ZhengPeng7/BiRefNet"
+    pinned: "ZhengPeng7/BiRefNet @ e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4"
+    download_bytes: 444473596
+    notes: "Used instead of BRIA RMBG-2.0, which TRELLIS.2's stock pipeline.json points to."
+  - id: flexgemm
+    packages: []
+    kind: library
+    name: FlexGEMM (sparse convolution, Triton)
+    code_license: MIT
+    weights_license: none
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: "https://github.com/JeffreyXiang/FlexGEMM/blob/main/LICENSE"
+  - id: cumesh
+    packages: []
+    kind: library
+    name: CuMesh (CUDA mesh utilities)
+    code_license: MIT
+    weights_license: none
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: "https://github.com/JeffreyXiang/CuMesh/blob/main/LICENSE"
+  - id: o-voxel
+    packages: []
+    kind: library
+    name: O-Voxel (part of the TRELLIS.2 repo)
+    code_license: MIT
+    weights_license: none
+    region_limits: none
+    commercial_use: true
+    status: verified
+    source: "https://github.com/microsoft/TRELLIS.2/blob/main/LICENSE"
+    notes: "Builds against Eigen (git submodule; Eigen is generally MPL-2.0 but I did not open the file). Only the voxel conversion is used, not o_voxel.postprocess.to_glb."
+
+  # ---- Components that must NOT be used commercially. Listed so the licence gate blocks them by name. ----
+  - id: nvdiffrast
+    packages: []
+    kind: library
+    name: nvdiffrast (NVIDIA)
+    code_license: "NVIDIA Source Code License (1-Way Commercial)"
+    weights_license: none
+    region_limits: none
+    commercial_use: false
+    status: verified
+    source: "https://github.com/NVlabs/nvdiffrast/blob/main/LICENSE.txt"
+    notes: "Section 3.3: use only non-commercially (research or evaluation) except by NVIDIA. Imported by TRELLIS.2's own GLB exporter. Loomform replaces that step with its own rasteriser."
+  - id: nvdiffrec
+    packages: []
+    kind: library
+    name: nvdiffrec (NVIDIA)
+    code_license: NVIDIA Source Code License
+    weights_license: none
+    region_limits: none
+    commercial_use: false
+    status: verified
+    source: "https://github.com/NVlabs/nvdiffrec/blob/main/LICENSE.txt"
+    notes: "Same non-commercial limit. Only used by TRELLIS.2's preview renderer, which Loomform does not use."
+
+# Not listed on purpose (unknown or not read, so the gate refuses them):
+#   - Pixal3D: LICENSE is MIT but the model card has an EU-access gate; terms unclear. Waiting for owner decision.
+#   - BRIA RMBG-2.0: not read in this session; the project brief says to avoid it.

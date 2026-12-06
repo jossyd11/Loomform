@@ -4,8 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "npm run build:sandbox:dev && vite",
+    "build": "tsc --noEmit && vite build && npm run build:sandbox",
+    "build:sandbox": "vite build -c vite.sandbox.config.ts",
+    "build:sandbox:dev": "vite build -c vite.sandbox.config.ts --outDir public/sandbox",
     "typecheck": "tsc --noEmit",
     "test": "vitest --run"
   },

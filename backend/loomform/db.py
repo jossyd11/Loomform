@@ -21,16 +21,20 @@ class Database:
         self.engine = create_engine(url, **kwargs)
         if url.startswith("sqlite"):
             @event.listens_for(self.engine, "connect")
-            def _pragma(dbapi_conn, _):  # noqa: ANN001
+            def _pragma(dbapi_conn, _):
                 cur = dbapi_conn.cursor()
                 cur.execute("PRAGMA foreign_keys=ON")
                 cur.execute("PRAGMA journal_mode=WAL")
                 cur.close()
         self.factory = sessionmaker(self.engine, expire_on_commit=False, future=True)
 
-    def create_all(self) -> None:
-        from .models import Base
-        Base.metadata.create_all(self.engine)
+    def migrate(self) -> None:
+        from . import migrate
+        migrate.upgrade(engine=self.engine)
+
+    def is_up_to_date(self) -> bool:
+        from . import migrate
+        return migrate.is_up_to_date(self.engine)
 
     @contextmanager
     def session(self) -> Iterator[Session]:

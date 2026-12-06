@@ -33,10 +33,25 @@ def main() -> None:
     a = sub.add_parser("create-admin", help="create or promote an administrator")
     a.add_argument("email")
     sub.add_parser("check-licenses", help="lint licenses.yaml")
+    sub.add_parser("migrate", help="create or upgrade the database schema")
+    sub.add_parser("db-status", help="show the current and latest schema revision")
     args = p.parse_args()
     if args.cmd == "create-admin":
         pw = os.environ.get("LOOMFORM_ADMIN_PASSWORD") or getpass.getpass("Password (min 10 characters): ")
         create_admin(args.email, pw)
+    elif args.cmd == "migrate":
+        from . import migrate
+        from .db import Database
+        db = Database(get_settings())
+        migrate.upgrade(engine=db.engine)
+        print(f"Database at revision {migrate.current_revision(db.engine)}.")
+    elif args.cmd == "db-status":
+        from . import migrate
+        from .db import Database
+        db = Database(get_settings())
+        cur, head = migrate.current_revision(db.engine), migrate.head_revision()
+        print(f"current={cur} latest={head} {'OK' if cur == head else 'NEEDS MIGRATION'}")
+        sys.exit(0 if cur == head else 1)
     elif args.cmd == "check-licenses":
         from .licensing import Register
         problems = Register.load(get_settings().licenses_file).lint()

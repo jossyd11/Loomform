@@ -1,11 +1,13 @@
 import re
-from datetime import datetime, timedelta, timezone
+import shutil
+from datetime import datetime, timedelta, UTC
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from .. import blender
 from ..context import AppContext
 from ..limits import limits_for, usage_for
 from ..models import AuthSession, Invite, User
@@ -40,13 +42,20 @@ def user_view(user: User, ctx: AppContext, db: Session) -> dict:
         "limits": lim.__dict__, "usage": use.__dict__,
         "upload": {"max_bytes": ctx.settings.max_upload_bytes, "max_prompt_chars": ctx.settings.max_prompt_chars},
         "backends": list(ctx.backends), "default_backend": ctx.settings.default_backend,
+        "backend_info": {k: {"accepts_text": b.accepts_text} for k, b in ctx.backends.items()},
+        "features": {
+            "finish": blender.available(ctx.settings), "props": blender.available(ctx.settings),
+            "video": shutil.which(ctx.settings.ffmpeg_cmd) is not None,
+            "concept_backends": list(ctx.concept_backends), "code_backends": list(ctx.code_backends),
+            "depth_backends": list(ctx.depth_backends),
+        },
     }
 
 
 def _start_session(response: Response, ctx: AppContext, db: Session, user: User) -> None:
     token = new_token()
     ttl = timedelta(hours=ctx.settings.session_ttl_hours)
-    db.add(AuthSession(token_hash=sha256_hex(token), user_id=user.id, expires_at=datetime.now(timezone.utc) + ttl))
+    db.add(AuthSession(token_hash=sha256_hex(token), user_id=user.id, expires_at=datetime.now(UTC) + ttl))
     response.set_cookie(ctx.settings.cookie_name, token, max_age=int(ttl.total_seconds()), httponly=True,
                         secure=ctx.settings.cookie_secure, samesite="lax", path="/")
 
@@ -57,7 +66,7 @@ def register(body: RegisterBody, response: Response, ctx: AppContext = Depends(g
         raise HTTPException(422, "Password must be at least 10 characters.")
     generic = HTTPException(400, "The invite code or email is not valid.")
     invite = db.scalar(select(Invite).where(Invite.code_hash == sha256_hex(body.invite_code.strip())))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if (invite is None or invite.revoked or invite.used_by or invite.expires_at < now
             or (invite.email and invite.email != body.email)
             or db.scalar(select(User.id).where(User.email == body.email))):
@@ -77,7 +86,8 @@ def register(body: RegisterBody, response: Response, ctx: AppContext = Depends(g
 
 @router.post("/login")
 def login(body: Credentials, request: Request, response: Response, ctx: AppContext = Depends(get_ctx), db: Session = Depends(get_db)):
-    ip = request.client.host if request.client else "?"
+    header = ctx.settings.client_ip_header.strip().lower()
+    ip = (request.headers.get(header, "").split(",")[0].strip() if header else "") or (request.client.host if request.client else "?")
     keys = [f"email:{body.email}", f"ip:{ip}"]
     if any(ctx.throttle.blocked(k) for k in keys):
         raise HTTPException(429, "Too many failed attempts. Try again later.")

@@ -2,7 +2,7 @@
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 import yaml
@@ -59,13 +59,15 @@ class Register:
 
 def build_passport(*, job_id: str, input_type: str, input_sha256: str | None, prompt: str | None,
                    backend_id: str, backend_version: str, seed: int, settings: dict,
-                   components: list[dict], outputs: dict[str, str]) -> dict:
+                   components: list[dict], outputs: dict[str, str],
+                   runtime: dict | None = None, kind: str = "mesh") -> dict:
     """Licence passport: what made this asset, under which licences, with which settings.
     The user id is deliberately left out so the file can be shared with the asset."""
     return {
         "schema": "loomform.passport/1",
         "job_id": job_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "kind": kind,
+        "created_at": datetime.now(UTC).isoformat(),
         "loomform_version": __version__,
         "backend": {"id": backend_id, "version": backend_version},
         "seed": seed,
@@ -80,6 +82,7 @@ def build_passport(*, job_id: str, input_type: str, input_sha256: str | None, pr
             for c in components
         ],
         "outputs": outputs,
+        "runtime": runtime or {},  # what the backend reports about the actual run (GPU, model revisions)
         "notice": "Record of the models and libraries used. It is not legal advice and does not grant any licence.",
     }
 

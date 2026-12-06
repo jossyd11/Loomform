@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -29,7 +29,7 @@ class InviteBody(BaseModel):
 def create_invite(body: InviteBody, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
     code = new_invite_code()
     inv = Invite(code_hash=sha256_hex(code), email=body.email, created_by=admin.id,
-                 expires_at=datetime.now(timezone.utc) + timedelta(days=body.days_valid))
+                 expires_at=datetime.now(UTC) + timedelta(days=body.days_valid))
     db.add(inv)
     db.commit()
     # The code is shown once; only its hash is stored.

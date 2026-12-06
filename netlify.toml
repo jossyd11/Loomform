@@ -1,0 +1,11 @@
+# Netlify hosts the WEB APP only. Loomform's API, queue and workers need a long-running server
+# (see DEPLOY.md, "Netlify for the web app"); Netlify forwards /api to it.
+#
+# In Netlify: Site configuration > Environment variables > LOOMFORM_API_ORIGIN = https://your-api-host
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build && node ../scripts/netlify_redirects.mjs dist"
+  publish = "frontend/dist"
+
+[build.environment]
+  NODE_VERSION = "22"

@@ -1,0 +1,38 @@
+# GPU worker image for TRELLIS.2. NOT BUILT OR RUN in the development sandbox (no Docker daemon, no GPU).
+# Treat it as a starting point: expect to adjust versions on the first real build.
+#
+# What it deliberately leaves out: nvdiffrast and nvdiffrec (NVIDIA non-commercial licences).
+# Do NOT add the --nvdiffrast or --nvdiffrec flags to setup.sh.
+#
+# Build (from the repo root):  docker build -f gpu_worker/Dockerfile.cuda -t loomform-gpu-worker .
+# Weights are NOT in the image. Mount a volume at /weights and download once (see gpu_worker/README.md).
+# The CUDA base image has its own licence (NVIDIA Deep Learning Container licence); read it before publishing the image.
+FROM nvidia/cuda:12.4.1-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1
+RUN apt-get update && apt-get install -y --no-install-recommends git wget ca-certificates build-essential libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+RUN wget -qO /tmp/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh \
+    && bash /tmp/miniconda.sh -b -p /opt/conda && rm /tmp/miniconda.sh
+ENV PATH=/opt/conda/bin:$PATH CUDA_HOME=/usr/local/cuda-12.4
+
+# TRELLIS.2 at the pinned commit recorded in licenses.yaml.
+ARG TRELLIS2_COMMIT=75fbf0183001ed9876c8dbb35de6b68552ee08bd
+RUN git clone https://github.com/microsoft/TRELLIS.2.git /opt/TRELLIS.2 --recursive \
+    && cd /opt/TRELLIS.2 && git checkout ${TRELLIS2_COMMIT} && git submodule update --init --recursive
+SHELL ["/bin/bash", "-lc"]
+# Note: no --nvdiffrast, no --nvdiffrec.
+RUN cd /opt/TRELLIS.2 && . ./setup.sh --new-env --basic --flash-attn --cumesh --o-voxel --flexgemm
+ENV PATH=/opt/conda/envs/trellis2/bin:$PATH PYTHONPATH=/opt/TRELLIS.2
+
+COPY backend/pyproject.toml /src/backend/pyproject.toml
+COPY backend/loomform /src/backend/loomform
+COPY gpu_worker /src/gpu_worker
+RUN pip install /src/backend && pip install "/src/gpu_worker[weights]"
+
+# Run as a normal user. No secrets here: the token and weights come in at run time.
+RUN useradd --system --uid 10001 worker && mkdir -p /weights /data && chown worker /weights /data
+USER worker
+ENV GPU_WORKER_RUNNER=trellis2 GPU_WORKER_WEIGHTS=/weights GPU_WORKER_DATA=/data HF_HUB_OFFLINE=1
+EXPOSE 8100
+CMD ["uvicorn", "gpu_worker.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8100"]
